@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## smart-alarm-maxi 1.0.3 - 2026-12-05
+
+- DEV-296 - Smart Alarm Maxi takes local time from `c.clock` (brain-Pico noknok.py 1.39): the time-zone / summer-time code moved into the brain library, and the brain now re-syncs NTP every 6 h, so a clock running for weeks no longer drifts. Same zones, same answers. On a brain library older than 1.39 the clock shows UTC until the brain is updated. Compact copy regenerated, hashes updated. Breaking: no.
+
 ## Products + tooling - 2026-12-04 (DEV-120)
 
 - DEV-120 - multi-file products. Every manifest's `files[]` entry now carries `size` and `sha256` (all 24 manifests filled in): the brain (code.py 0.65+) reads the manifest itself and refuses a file that does not match. `tools/validate_product.py`: new `--fix-hashes` writes them (only the files[] block of the manifest is rewritten; hashes are over the committed bytes, so a Windows CRLF checkout gives the same value); new `files` checks (every entry present and matching, names the brain does not use, at most 8 files / 128 KB, an .mpy only next to its .py source, helper .py files get the same safety checks as product.py); more than one file derives `requires: files` (brains before 0.65 install product.py only). `tools/dev_install.py`: downloads every file for the check, sends `manifest_url` when `--manifest` is a raw URL (needed for more than one file), and explains `NOKNOK_DEV_SOURCES` when the brain refuses a fork as `source_not_allowed`. New test product `multi-file-test-v1` (NOT in the catalog): product.py + helper `mf_colors.py` + data file `mf_colors.json`. `.gitattributes`: `*.bmp binary`. Validator tests 30 -> 40. Needs the Ecosystem schema with `size` / `sha256` (same day). Breaking: a manifest without size / sha256 now fails the validator.

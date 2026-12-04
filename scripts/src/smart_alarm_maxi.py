@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.0.2
+# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.0.3
 #
 # The alarm-clock sibling of the Smart Lamp Maxi (same modules: LEDs 16x (or
 # 8x), LED Button, Knob, Buzzer, Display). Lamp + clock + kitchen timer + wake-up
@@ -31,8 +31,9 @@
 #   Tone       six alarm tones, each previewed while you turn.
 #   Display    0 / 90 / 180 / 270 degrees (landscape or portrait layout).
 #
-# Time: the brain syncs UTC over NTP at boot (code.py). The local time comes
-# from the `timezone` setting; summer time (EU / US rules) is computed here.
+# Time: c.clock (noknok.py 1.39, DEV-296): the brain syncs UTC over NTP at boot
+# and every 6 h; the local time comes from the `timezone` setting, summer time
+# (EU / US rules) is computed by c.clock.
 # No WiFi -> "--:--", the timer still works, the alarms wait for the clock.
 #
 # Factory reset is not this script's job: hold the button (or the knob) while
@@ -109,53 +110,8 @@ def fmt_mmss(seconds):
     return "%d:%02d" % (seconds // 60, seconds % 60)
 
 
-# ── Time zones: id -> (standard offset in hours, summer-time rule) ─────────────
-# Same ids as the manifest's `timezone` options. "eu" = last Sunday of March
-# to last Sunday of October, 01:00 UTC. "us" = second Sunday of March 02:00
-# local to first Sunday of November 02:00 local.
-ZONES = {
-    "utc":  (0,  None),
-    "uk":   (0,  "eu"),     # UK, Ireland, Portugal
-    "cet":  (1,  "eu"),     # Central Europe (CH, DE, FR, IT, ...)
-    "eet":  (2,  "eu"),     # Eastern Europe (FI, GR, RO, ...)
-    "us_e": (-5, "us"),
-    "us_c": (-6, "us"),
-    "us_m": (-7, "us"),
-    "us_p": (-8, "us"),
-    "jp":   (9,  None),     # Japan / Korea, no summer time
-}
-
-def _utc(y, m, d, h=0):
-    """UTC epoch seconds of a date/hour. The RTC runs on UTC, so mktime is UTC."""
-    return time.mktime((y, m, d, h, 0, 0, 0, -1, -1))
-
-def _sunday_on_or_before(y, m, d):
-    wd = time.localtime(_utc(y, m, d)).tm_wday            # Monday = 0, Sunday = 6
-    return d - ((wd + 1) % 7)
-
-_dst_cache = {}   # (rule, std, year) -> (start_utc, end_utc)
-
-def _dst_window(rule, std, year):
-    key = (rule, std, year)
-    if key not in _dst_cache:
-        if rule == "eu":
-            start = _utc(year, 3,  _sunday_on_or_before(year, 3, 31), 1)
-            end   = _utc(year, 10, _sunday_on_or_before(year, 10, 31), 1)
-        else:   # "us"
-            start = _utc(year, 3,  _sunday_on_or_before(year, 3, 14), 2 - std)
-            end   = _utc(year, 11, _sunday_on_or_before(year, 11, 7), 2 - (std + 1))
-        _dst_cache[key] = (start, end)
-    return _dst_cache[key]
-
-def utc_offset_s(utc_now, zone_id):
-    std, rule = ZONES.get(zone_id, ZONES["cet"])
-    off = std * 3600
-    if rule:
-        start, end = _dst_window(rule, std, time.localtime(utc_now).tm_year)
-        if start <= utc_now < end:
-            off += 3600
-    return off
-
+# Time zones + summer time: c.clock in noknok.py (DEV-296). The manifest's
+# `timezone` options are the ids of noknok.Clock.ZONES.
 
 # ── Alarm tones ────────────────────────────────────────────────────────────────
 # Each tone is a list of (frequency Hz, note length ms, step ms): the note is
@@ -281,10 +237,11 @@ def rotation_id():
 def local_now():
     """Local time as a struct_time, or None while the clock is not set (no NTP
     since power-on: the Pico has no battery-backed clock)."""
-    utc = time.time()
-    if time.localtime(utc).tm_year < 2025:
-        return None
-    return time.localtime(utc + utc_offset_s(utc, str(s.get("timezone", "cet"))))
+    clk = getattr(c, "clock", None)
+    if clk is None:                   # brain library older than noknok.py 1.39: UTC only
+        utc = time.time()
+        return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)
+    return clk.local(zone=str(s.get("timezone", "cet")))
 
 def clock_text():
     t = local_now()

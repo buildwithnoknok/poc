@@ -49,32 +49,6 @@ def fmt_hhmm(minutes):
 def fmt_mmss(seconds):
  seconds = max(0, int(seconds + 0.999))
  return '%d:%02d' % (seconds // 60, seconds % 60)
-ZONES = {'utc': (0, None), 'uk': (0, 'eu'), 'cet': (1, 'eu'), 'eet': (2, 'eu'), 'us_e': (-5, 'us'), 'us_c': (-6, 'us'), 'us_m': (-7, 'us'), 'us_p': (-8, 'us'), 'jp': (9, None)}
-def _utc(y, m, d, h=0):
- return time.mktime((y, m, d, h, 0, 0, 0, -1, -1))
-def _sunday_on_or_before(y, m, d):
- wd = time.localtime(_utc(y, m, d)).tm_wday
- return d - (wd + 1) % 7
-_dst_cache = {}
-def _dst_window(rule, std, year):
- key = (rule, std, year)
- if key not in _dst_cache:
-  if rule == 'eu':
-   start = _utc(year, 3, _sunday_on_or_before(year, 3, 31), 1)
-   end = _utc(year, 10, _sunday_on_or_before(year, 10, 31), 1)
-  else:
-   start = _utc(year, 3, _sunday_on_or_before(year, 3, 14), 2 - std)
-   end = _utc(year, 11, _sunday_on_or_before(year, 11, 7), 2 - (std + 1))
-  _dst_cache[key] = (start, end)
- return _dst_cache[key]
-def utc_offset_s(utc_now, zone_id):
- std, rule = ZONES.get(zone_id, ZONES['cet'])
- off = std * 3600
- if rule:
-  start, end = _dst_window(rule, std, time.localtime(utc_now).tm_year)
-  if start <= utc_now < end:
-   off += 3600
- return off
 TONES = {'classic': [(784, 200, 300), (988, 200, 300), (1175, 200, 1200)], 'gentle': [(523, 300, 400), (659, 300, 400), (784, 300, 400), (1047, 600, 2000)], 'mozart': [(784, 300, 600), (587, 100, 200), (784, 300, 600), (587, 100, 200), (784, 100, 200), (587, 100, 200), (784, 100, 200), (988, 100, 200), (1175, 700, 2000)], 'chiptune': [(1047, 100, 110), (1319, 100, 110), (1568, 100, 110), (2093, 100, 110), (1568, 100, 110), (2093, 200, 330), (1175, 100, 110), (1480, 100, 110), (1760, 100, 110), (2349, 300, 1300)], 'birds': [(2637, 100, 120), (3136, 100, 120), (2637, 100, 500), (2349, 100, 120), (2794, 100, 120), (3136, 100, 120), (3520, 100, 1500)], 'rise': [(523, 200, 260), (587, 200, 260), (659, 200, 260), (698, 200, 260), (784, 200, 260), (880, 200, 260), (988, 200, 260), (1047, 500, 1800)]}
 TONE_ORDER = ['classic', 'gentle', 'mozart', 'chiptune', 'birds', 'rise']
 TONE_NAMES = {'classic': 'Classic', 'gentle': 'Gentle', 'mozart': 'Mozart', 'chiptune': 'Chiptune', 'birds': 'Birds', 'rise': 'Sunrise'}
@@ -143,10 +117,11 @@ def rotation_id():
  r = str(s.get('rotation', '0'))
  return r if r in ROTATIONS else '0'
 def local_now():
- utc = time.time()
- if time.localtime(utc).tm_year < 2025:
-  return None
- return time.localtime(utc + utc_offset_s(utc, str(s.get('timezone', 'cet'))))
+ clk = getattr(c, 'clock', None)
+ if clk is None:
+  utc = time.time()
+  return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)
+ return clk.local(zone=str(s.get('timezone', 'cet')))
 def clock_text():
  t = local_now()
  return '--:--' if t is None else '%02d:%02d' % (t.tm_hour, t.tm_min)
