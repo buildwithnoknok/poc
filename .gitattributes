@@ -28,4 +28,5 @@
 *.mpy   binary
 *.docx  binary
 *.xlsx  binary
-*.pptx  binary*.bmp   binary
+*.pptx  binary
+*.bmp   binary
