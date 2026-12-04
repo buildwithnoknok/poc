@@ -51,7 +51,7 @@ class ValidatorTest(unittest.TestCase):
         cls.schema = vp.load_schema(os.environ.get("NOKNOK_SCHEMA"))
 
     def folder(self, manifest=None, script=GOOD_SCRIPT, readme=GOOD_README,
-               image=GOOD_IMAGE, extra=None):
+               image=GOOD_IMAGE, extra=None, fix=True):
         d = tempfile.mkdtemp(prefix="dev255_")
         self.addCleanup(shutil.rmtree, d)
         m = GOOD_MANIFEST if manifest is None else manifest
@@ -69,8 +69,13 @@ class ValidatorTest(unittest.TestCase):
         elif image:
             shutil.copy(image, os.path.join(d, "image.webp"))
         for name, text in (extra or {}).items():
-            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+            with open(os.path.join(d, name), "wb" if isinstance(text, bytes) else "w",
+                      **({} if isinstance(text, bytes) else {"encoding": "utf-8"})) as f:
                 f.write(text)
+        if fix and not isinstance(m, str):     # DEV-120: size + sha256 as --fix-hashes writes them
+            vp.fix_hashes(os.path.join(d, "manifest.json"), lambda f: (
+                f.get("dest"), vp._read(os.path.join(d, str(f.get("dest"))), binary=True)))
+        self.last = d
         return vp.validate_folder(d, self.schema)
 
     def assertFails(self, rep, check, words):
@@ -223,6 +228,67 @@ class ValidatorTest(unittest.TestCase):
         for e in entries:
             rep = vp.validate_repo_product(ROOT, e, self.schema, seen)
             self.assertEqual(rep.errors, [], "%s: %r" % (e["id"], rep.errors))
+
+    # --- DEV-120: files[] -------------------------------------------------------------------
+    HELPER = "# SPDX-License-Identifier: MIT\ndef go():\n    return 1\n"
+
+    def helper_entry(self, dest, required=True):
+        return {"dest": dest, "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/"
+                "scripts/" + dest, "version": "1.0.0", "required": required}
+
+    def test_hashes_written_and_checked(self):
+        self.assertEqual(self.folder().errors, [])
+        self.assertFails(self.folder(fix=False), "manifest", "sha256")
+
+    def test_changed_file_after_fix_fails(self):
+        m = self.with_()
+        m["files"] = [dict(m["files"][0], size=10, sha256="0" * 64)]
+        self.assertFails(self.folder(m, fix=False), "files", "--fix-hashes")
+
+    def test_crlf_checkout_gives_the_committed_hash(self):
+        self.assertEqual(vp.file_digest("product.py", b"a\r\nb\r\n"),
+                         vp.file_digest("product.py", b"a\nb\n"))
+        self.assertNotEqual(vp.file_digest("drv.mpy", b"C\x06\r\n"),
+                            vp.file_digest("drv.mpy", b"C\x06\n"))
+
+    def test_multi_file_product_passes_and_derives_files(self):
+        m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry("helper.py"),
+                                                       self.helper_entry("stops.json", False)])
+        rep = self.folder(m, extra={"helper.py": self.HELPER, "stops.json": "[]\n"})
+        self.assertEqual(rep.errors, [])
+        self.assertIn("files", vp.effective_requires(m))
+
+    def test_multi_file_with_written_requires_needs_files(self):
+        m = self.with_(requires=[], files=GOOD_MANIFEST["files"] + [self.helper_entry("helper.py")])
+        self.assertFails(self.folder(m, extra={"helper.py": self.HELPER}), "requires", "files")
+
+    def test_helper_with_a_brain_name_fails(self):
+        for name in ("noknok_util.py", "json.py", "code.py"):
+            m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry(name)])
+            self.assertFails(self.folder(m, extra={name: self.HELPER}), "files", "name")
+
+    def test_missing_data_file_fails(self):
+        m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry("stops.json")])
+        self.assertFails(self.folder(m), "files", "missing")
+
+    def test_mpy_without_source_fails(self):
+        m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry("drv.mpy")])
+        self.assertFails(self.folder(m, extra={"drv.mpy": b"C\x06xx"}), "files", "source")
+        rep = self.folder(m, extra={"drv.mpy": b"C\x06xx", "drv.py": self.HELPER})
+        self.assertEqual(rep.errors, [])
+
+    def test_helper_is_safety_checked_like_product_py(self):
+        m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry("helper.py")])
+        rep = self.folder(m, extra={"helper.py": self.HELPER + "import socketpool\n"})
+        self.assertFails(rep, "safety", "socketpool")
+
+    def test_fix_hashes_keeps_the_rest_of_the_manifest(self):
+        raw = ('{\r\n  "id": "x",\r\n  "files": [{"dest": "product.py", "url": "u", '
+               '"version": "1", "required": true}],\r\n  "a": [1, 2]\r\n}\r\n')
+        out = vp._splice_files(raw, [{"dest": "product.py", "size": 1}])
+        self.assertTrue(out.startswith('{\r\n  "id": "x",\r\n  "files": ['))
+        self.assertTrue(out.endswith(',\r\n  "a": [1, 2]\r\n}\r\n'))
+        self.assertEqual(json.loads(out)["files"], [{"dest": "product.py", "size": 1}])
 
 
 if __name__ == "__main__":

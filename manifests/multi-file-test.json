@@ -1,0 +1,47 @@
+{
+  "id": "multi-file-test-v1",
+  "name": "Multi-file Test",
+  "version": "1.0.0",
+  "author": "buildwithnoknok",
+  "price": 0.0,
+  "setup_pattern": "Setup 1 (I2C only)",
+  "description": "Test product for DEV-120, not in the catalog: product.py with a helper module and a data file. One LED Button; each press shows the next colour.",
+
+  "modules_required": [
+    { "type": "led_button", "count": 1 }
+  ],
+
+  "module_firmware": {
+    "led_button": { "min": "2.1.0" }
+  },
+
+  "files": [
+    {
+      "dest": "product.py",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/multi_file_test.py",
+      "version": "1.0.0",
+      "required": true,
+      "size": 998,
+      "sha256": "16bfd9a5320b74489ede6be6c7ee10f4e4c0e78e74626f7014e70ce0e29451d1"
+    },
+    {
+      "dest": "mf_colors.py",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/mf_colors.py",
+      "version": "1.0.0",
+      "required": true,
+      "size": 726,
+      "sha256": "9f929b825162d1e75e0b8f33afe94eaa8d67f33aa96e9efb15064261cf3f7e52"
+    },
+    {
+      "dest": "mf_colors.json",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/mf_colors.json",
+      "version": "1.0.0",
+      "required": false,
+      "size": 62,
+      "sha256": "3bcf324135eff044d6529cc0bcd5abdb93037fec2cbbbf06013c6e28879e559d"
+    }
+  ],
+
+  "3d_files": [],
+  "roles": []
+}

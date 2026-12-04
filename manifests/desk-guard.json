@@ -39,7 +39,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/desk_guard.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5950,
+      "sha256": "33ef8b210a5f7a5a91ef9d0eea72a53ff44a96ebd6a4b646c1497eda1e590591"
     }
   ],
   "3d_files": [],

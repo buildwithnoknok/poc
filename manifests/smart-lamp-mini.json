@@ -23,7 +23,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_mini.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 7469,
+      "sha256": "372b6677e5e1bb1ee361288cb1ed44cc7c44775d67cc31d16a98c9aee06cd0db"
     }
   ],
 

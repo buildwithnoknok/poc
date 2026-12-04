@@ -36,7 +36,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/reaction_duel.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5122,
+      "sha256": "1b6c3632f588a1010e29f259f83598440cd9b75b1bfca8a9b8a23cadc6ac45ee"
     }
   ],
   "3d_files": [],

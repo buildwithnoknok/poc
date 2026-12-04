@@ -34,7 +34,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/spirit_level.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 4614,
+      "sha256": "a09acf8520c2ff22f7387ed5de50a63167e7e235972e05866f19efbe90e59ae5"
     }
   ],
   "3d_files": [],

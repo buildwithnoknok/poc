@@ -30,7 +30,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/power_price_board.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 7530,
+      "sha256": "532ae38ecc9e229dba3e8d1e17ec68f4fafda2218549539bb5a8632313f12614"
     }
   ],
   "3d_files": [],

@@ -30,7 +30,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/bus_stop_board.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 6569,
+      "sha256": "33b9b9ac0a4e5104c4baac2b99125b2755f377c3347816bbf66c9dfec05eaad8"
     }
   ],
   "3d_files": [],

@@ -30,7 +30,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/weather_board.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 6706,
+      "sha256": "b8d5cff136d4d5074a034f58e3d86d9c7a8ab03550831e9f3d50f02bfb6c4362"
     }
   ],
   "3d_files": [],

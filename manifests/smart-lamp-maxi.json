@@ -30,7 +30,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_maxi.py",
       "version": "1.1.1",
-      "required": true
+      "required": true,
+      "size": 36933,
+      "sha256": "1602b9bb5213d4c354cdde06461db0ca6ca60ed07284ac0296823094974bab7c"
     }
   ],
 

@@ -30,7 +30,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_alarm_maxi.py",
       "version": "1.0.2",
-      "required": true
+      "required": true,
+      "size": 27160,
+      "sha256": "3716ce196d1ece1bc749e508d733a7ac0c8a1c6ce77c6fddcf05a421e3fa54ec"
     }
   ],
 

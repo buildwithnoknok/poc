@@ -28,6 +28,13 @@ Checks
   image      optional; if given: WebP, 640 x 640 px, at most 60 KB
   licence    submission folder: README.md must say the script is MIT and the manifest and
              picture CC BY-SA 4.0 (in the repo the PR template + LICENSE cover it)
+  files      DEV-120: every files[] entry exists, its size and sha256 match the file (line
+             endings as committed: LF), names the brain does not use, at most 8 files and
+             128 KB, an .mpy only next to its .py source; more than one file needs
+             `requires: files` (derived when `requires` is left out)
+
+  --fix-hashes writes size and sha256 of every files[] entry into the manifest first (run it
+  after every change to a product file); the rest of the manifest is left as it is.
 """
 
 import argparse
@@ -59,6 +66,19 @@ SECRET_RE = re.compile(r"(password|passwd|api[_-]?key|secret|token)\s*[=:]\s*['\
                        re.I)
 URL_RE = re.compile(r"https?://", re.I)
 FEEDS_IMPORT_RE = re.compile(r"^\s*(?:import|from)\s+noknok_feeds\b", re.M)
+
+# DEV-120: what the brain installs from files[] (same rules as brain-Pico noknok_install.py)
+FILES_MAX = 8
+FILES_MAX_BYTES = 128 * 1024
+TEXT_EXTS = (".py", ".json", ".txt")
+BRAIN_RESERVED = ("code", "boot", "main", "safemode", "settings", "product")
+BRAIN_MODULES = set(("os sys time gc json math random struct re array binascii hashlib "
+                     "collections board busio digitalio analogio pwmio microcontroller supervisor "
+                     "storage wifi socketpool ssl rtc usb usb_host usb_cdc usb_hid usb_midi "
+                     "neopixel_write displayio terminalio fontio bitmaptools vectorio asyncio "
+                     "select errno io audiocore audiobusio audiopwmio keypad rotaryio countio "
+                     "alarm ipaddress mdns espidf rp2pio zlib traceback micropython uctypes "
+                     "builtins").split())
 
 
 class Report:
@@ -205,8 +225,10 @@ def check_manifest(m, schema, rep):
             rep.error("requires", "requires lists a capability twice")
         need = derived_requires(m)
         for cap in sorted(need - set(req)):
-            rep.error("requires", "requires leaves out %r, but modules_required has a USB module "
-                                  "(write it, or leave `requires` out)" % cap)
+            why = ("files[] has more than one file" if cap == "files"
+                   else "modules_required has a USB module")
+            rep.error("requires", "requires leaves out %r, but %s (write it, or leave "
+                                  "`requires` out)" % (cap, why))
     if "brain_type" in m:
         rep.warn("requires", "brain_type is deprecated and ignored (DEV-268): remove it; "
                              "use `requires` only for needs beyond I2C")
@@ -216,12 +238,16 @@ USB_HOST_TYPES_PREFIX = "usb_"     # module types that sit on the USB host port 
 
 
 def derived_requires(m):
-    """Capabilities a manifest needs because of its modules: {'usb_host'} when it requires
-    a usb_* module (noknok LEDs, LEDs 16x, the old hubs), else empty."""
+    """Capabilities a manifest needs because of its modules and files: {'usb_host'} when it
+    requires a usb_* module (noknok LEDs, LEDs 16x, the old hubs); 'files' (DEV-120) when
+    files[] has more than one entry (brains before code.py 0.65 install product.py only)."""
     out = set()
     for r in m.get("modules_required", []) or []:
         if isinstance(r, dict) and str(r.get("type", "")).startswith(USB_HOST_TYPES_PREFIX):
             out.add("usb_host")
+    files = m.get("files")
+    if isinstance(files, list) and len(files) > 1:
+        out.add("files")
     return out
 
 
@@ -362,10 +388,71 @@ def _read(path, binary=False):
         return None
 
 
-def validate_manifest_and_files(m, schema, rep, script_for, image_for):
+def file_digest(name, data):
+    """(size, sha256) of a product file as the brain receives it: text files with LF line
+    endings (as committed; a Windows checkout may have CRLF), other files byte for byte."""
+    import hashlib
+    if str(name).endswith(TEXT_EXTS):
+        data = data.replace(b"\r\n", b"\n")
+    return len(data), hashlib.sha256(data).hexdigest()
+
+
+def dest_problem(dest):
+    """DEV-120: why the brain would refuse this file name, or None."""
+    d = str(dest)
+    stem, _, ext = d.rpartition(".")
+    if d == "product.py":
+        return None
+    if stem in BRAIN_RESERVED or stem.startswith(("noknok", "adafruit_")):
+        return "the name is reserved for the brain"
+    if ext in ("py", "mpy") and stem in BRAIN_MODULES:
+        return "the name is a built-in module of the brain"
+    return None
+
+
+def check_files(m, rep, bytes_for):
+    """DEV-120: every files[] entry is there and matches its size / sha256."""
+    files = [f for f in m.get("files", []) if isinstance(f, dict)]
+    dests = [str(f.get("dest", "")) for f in files]
+    if dests.count("product.py") > 1:
+        rep.error("files", "files[] has more than one product.py")
+    for d in sorted(set(x for x in dests if dests.count(x) > 1 and x != "product.py")):
+        rep.error("files", "files[] has %s twice" % d)
+    if len(files) > FILES_MAX:
+        rep.error("files", "files[] has %d entries, the brain installs at most %d"
+                  % (len(files), FILES_MAX))
+    total = 0
+    for f in files:
+        dest = str(f.get("dest", ""))
+        why = dest_problem(dest)
+        if why:
+            rep.error("files", "%s: %s; choose another file name" % (dest, why))
+        name, data = bytes_for(f)
+        if data is None:
+            if not dest.endswith(".py"):          # .py files are reported by the script check
+                rep.error("files", "%s (for %s) is missing" % (name, dest))
+            continue
+        size, sha = file_digest(dest, data)
+        total += size
+        if f.get("size") != size or f.get("sha256") != sha:
+            rep.error("files", "%s: size / sha256 in the manifest do not match the file. Run "
+                               "python tools/validate_product.py --fix-hashes ..." % dest)
+        if dest.endswith(".mpy"):
+            src = dest[:-4] + ".py"
+            if bytes_for(dict(f, dest=src, url=str(f.get("url", ""))[:-4] + ".py"))[1] is None:
+                rep.error("files", "%s: an .mpy needs its source %s next to it (the reviewer "
+                                   "reads the source)" % (dest, src))
+    if total > FILES_MAX_BYTES:
+        rep.error("files", "the files are %.1f KB together, the brain takes at most %d KB"
+                  % (total / 1024, FILES_MAX_BYTES // 1024))
+
+
+def validate_manifest_and_files(m, schema, rep, script_for, image_for, bytes_for=None):
     check_manifest(m, schema, rep)
     if not isinstance(m, dict):
         return
+    if bytes_for is not None:
+        check_files(m, rep, bytes_for)
     community = m.get("source") == "community"
     py = [f for f in m.get("files", []) if isinstance(f, dict) and str(f.get("dest", "")).endswith(".py")]
     if not any(f.get("dest") == "product.py" for f in py):
@@ -416,12 +503,19 @@ def validate_repo_product(root, entry, schema, seen_ids):
         rel = u[len(RAW_MAIN):]
         return rel, _read(os.path.join(root, rel))
 
+    def bytes_for(f):
+        u = str(f.get("url", ""))
+        if not u.startswith(RAW_MAIN):
+            return u, None
+        rel = u[len(RAW_MAIN):]
+        return rel, _read(os.path.join(root, rel), binary=True)
+
     def image_for(mm):
         u = str(mm.get("image", ""))
         rel = u[len(RAW_MAIN):] if u.startswith(RAW_MAIN) else u
         return rel, _read(os.path.join(root, rel), binary=True) if u.startswith(RAW_MAIN) else None
 
-    validate_manifest_and_files(m, schema, rep, script_for, image_for)
+    validate_manifest_and_files(m, schema, rep, script_for, image_for, bytes_for)
     return rep
 
 
@@ -443,12 +537,86 @@ def validate_folder(folder, schema):
         name = os.path.basename(str(f.get("dest", "")))
         return name, _read(os.path.join(folder, name))
 
+    def bytes_for(f):
+        name = os.path.basename(str(f.get("dest", "")))
+        return name, _read(os.path.join(folder, name), binary=True)
+
     def image_for(_m):
         return "image.webp", _read(os.path.join(folder, "image.webp"), binary=True)
 
-    validate_manifest_and_files(m, schema, rep, script_for, image_for)
+    validate_manifest_and_files(m, schema, rep, script_for, image_for, bytes_for)
     check_licence(_read(os.path.join(folder, "README.md")), rep)
     return rep
+
+
+def _splice_files(raw, files):
+    """The manifest text with only its files[] array replaced (the rest keeps its layout)."""
+    mt = re.search(r'"files"\s*:\s*\[', raw)
+    if not mt:
+        raise ValueError("no files[] in the manifest")
+    start = mt.end() - 1
+    depth, i, in_str = 0, start, False
+    while i < len(raw):
+        ch = raw[i]
+        if in_str:
+            if ch == "\\":
+                i += 1
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+            if depth == 0:
+                break
+        i += 1
+    line_start = raw.rfind("\n", 0, mt.start()) + 1
+    indent = raw[line_start:mt.start()]
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    if indent.strip():                     # compact JSON: "files" shares its line
+        block = json.dumps(files, ensure_ascii=False)
+    else:
+        block = json.dumps(files, indent=2, ensure_ascii=False).replace("\n", nl + indent)
+    return raw[:start] + block + raw[i + 1:]
+
+
+def fix_hashes(manifest_path, bytes_for):
+    """Write size + sha256 of every files[] entry into the manifest. True if it changed."""
+    with open(manifest_path, "r", encoding="utf-8", newline="") as fh:
+        raw = fh.read()
+    m = json.loads(raw)
+    for f in m.get("files", []):
+        if not isinstance(f, dict):
+            continue
+        name, data = bytes_for(f)
+        if data is None:
+            print("  %s: %s not found, size / sha256 left as they are" % (manifest_path, name))
+            continue
+        f["size"], f["sha256"] = file_digest(str(f.get("dest", "")), data)
+    new = _splice_files(raw, m["files"])
+    if json.loads(new) != m:
+        raise ValueError("internal: the rewritten manifest differs (%s)" % manifest_path)
+    if new == raw:
+        return False
+    with open(manifest_path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(new)
+    print("  %s: size / sha256 updated" % manifest_path)
+    return True
+
+
+def _fix_repo(root, ids, all_):
+    cat = json.loads(_read(os.path.join(root, "manifests", "catalog.json")) or "{}")
+    for e in cat.get("products", []):
+        url = e.get("manifest", "")
+        if (all_ or e.get("id") in ids) and url.startswith(RAW_MAIN):
+            def bytes_for(f):
+                u = str(f.get("url", ""))
+                if not u.startswith(RAW_MAIN):
+                    return u, None
+                return u, _read(os.path.join(root, u[len(RAW_MAIN):]), binary=True)
+            fix_hashes(os.path.join(root, url[len(RAW_MAIN):]), bytes_for)
 
 
 def main(argv=None):
@@ -459,8 +627,17 @@ def main(argv=None):
     ap.add_argument("--schema", help="path to product-manifest.schema.json")
     ap.add_argument("--root", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     ap.add_argument("--json", action="store_true", help="print a JSON report")
+    ap.add_argument("--fix-hashes", action="store_true",
+                    help="write size + sha256 of every files[] entry into the manifest first")
     a = ap.parse_args(argv)
     schema = load_schema(a.schema)
+    if a.fix_hashes:
+        if a.folder:
+            fix_hashes(os.path.join(a.folder, "manifest.json"),
+                       lambda f: (str(f.get("dest")), _read(os.path.join(
+                           a.folder, os.path.basename(str(f.get("dest", "")))), binary=True)))
+        if a.all or a.ids:
+            _fix_repo(a.root, a.ids, a.all)
 
     reports = []
     if a.folder:

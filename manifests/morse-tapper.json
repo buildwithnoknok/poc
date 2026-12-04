@@ -36,7 +36,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/morse_tapper.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5120,
+      "sha256": "74e075c307f9e9c54f37ddf89352bbec31b26ad6bd6a8e6c8dbf092e59dac650"
     }
   ],
   "3d_files": [],

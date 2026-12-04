@@ -36,7 +36,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/dice_roller.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 4881,
+      "sha256": "b30b64a41146123fa668170cce9e5cbac690581671efc33e6d493f0b1f8feff2"
     }
   ],
   "3d_files": [],

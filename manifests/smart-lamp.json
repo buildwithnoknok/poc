@@ -27,7 +27,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp.py",
       "version": "2.0.0",
-      "required": true
+      "required": true,
+      "size": 13634,
+      "sha256": "7384f9e060a1b7003cfda6f94a6bca35111a58b6755af8583bd2343b328d452c"
     }
   ],
 

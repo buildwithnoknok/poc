@@ -43,7 +43,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/stopwatch.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5072,
+      "sha256": "35f5ea4d258ff04d7cd7e34b90e600cb3788f61804f473b2758d0dcb0def99cb"
     }
   ],
   "3d_files": [],

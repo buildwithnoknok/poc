@@ -36,7 +36,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/breathing_guide.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 4513,
+      "sha256": "ce7195216edb27aa766da6cf72942a0a42d3a156c7b3caeb5842a720ec9dd240"
     }
   ],
   "3d_files": [],

@@ -36,7 +36,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/quiz_buzzers.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 6806,
+      "sha256": "e5d22ae12fb4b9d311b1a858c8cff22f04a7cd6e1be9f3ecff1b637187358645"
     }
   ],
   "3d_files": [],

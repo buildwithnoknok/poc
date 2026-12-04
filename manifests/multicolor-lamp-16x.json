@@ -22,7 +22,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/multicolor_lamp_16x.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5411,
+      "sha256": "17b28f17fd3c5366b9791b04c6bbd100e0d64d8e6e82127a88115f217b6daf65"
     }
   ],
 

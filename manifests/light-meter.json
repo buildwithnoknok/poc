@@ -41,7 +41,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/light_meter.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5239,
+      "sha256": "5ddb8174415f1ebf79c7fc0166b572f35d01586406b21321e4b7b8aa273a05c7"
     }
   ],
   "3d_files": [],

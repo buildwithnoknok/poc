@@ -43,7 +43,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/puzzle_box.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 5699,
+      "sha256": "eb2a6593e62e5bbefb52b1412b6f3975b90a83e1db8da4d3fc9a9f706b3fcc04"
     }
   ],
   "3d_files": [],

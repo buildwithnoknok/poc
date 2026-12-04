@@ -25,7 +25,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/whack_a_mole.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 8963,
+      "sha256": "abf56d4aaa9853222f0ea0a843b769eaf817ab5aa4079e98a3ed930ed5145b0c"
     }
   ],
 

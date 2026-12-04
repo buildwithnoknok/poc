@@ -20,7 +20,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/button_light.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 1916,
+      "sha256": "5a812fe0b5ae61ce0321f85a5bf3712db2d17db75f99560913398b53f0eb3db3"
     }
   ],
 

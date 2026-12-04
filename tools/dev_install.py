@@ -13,7 +13,10 @@ it keeps the product it had.
   python tools/dev_install.py --manifest https://raw.githubusercontent.com/<you>/poc/<branch>/manifests/my-light.json --brain noknok-ab12.local
 
 The manifest's files[] product.py "url" must be a raw https URL the brain can reach (your
-fork on GitHub, a branch, any static host). The validator (tools/validate_product.py) runs
+fork on GitHub, a branch). The brain installs only from the published poc repo unless its
+settings.toml names your source: NOKNOK_DEV_SOURCES = "https://raw.githubusercontent.com/<you>/"
+(DEV-120). A product with more than one file needs --manifest as the raw https URL: the brain
+reads the manifest itself and installs every file, checked against its size and sha256. The validator (tools/validate_product.py) runs
 first; with ERRORs nothing is sent (--skip-check only for your own experiments).
 
 Standard library only. To go back: install a published product with the app (or run this
@@ -50,10 +53,14 @@ def check(m, schema):
     d = tempfile.mkdtemp(prefix="noknok_dev_")
     with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(m, f)
-    for fe in m.get("files", []):
-        if isinstance(fe, dict) and str(fe.get("dest", "")).endswith(".py") and fe.get("url"):
-            with open(os.path.join(d, os.path.basename(fe["dest"])), "wb") as f:
-                f.write(fetch(fe["url"]))
+    for fe in m.get("files", []):              # DEV-120: every file (size + sha256 check)
+        if isinstance(fe, dict) and fe.get("dest") and fe.get("url"):
+            try:
+                data = fetch(fe["url"])
+            except Exception:
+                continue                          # reported as missing by the validator
+            with open(os.path.join(d, os.path.basename(str(fe["dest"]))), "wb") as f:
+                f.write(data)
     if m.get("image"):
         try:
             with open(os.path.join(d, "image.webp"), "wb") as f:
@@ -103,9 +110,24 @@ def main(argv=None):
         hello.get("name"), a.brain, (hello.get("product") or {}).get("id"), m.get("id")))
     defaults = {f["id"]: f.get("default") for f in m.get("config_schema", [])
                 if isinstance(f, dict) and f.get("id") and f.get("type") != "info"}
-    reply = rpc(a.brain, "provision", {
-        "script_url": script, "product_id": m.get("id", ""),
-        "module_firmware": m.get("module_firmware", {}), "config_defaults": defaults})
+    args = {"script_url": script, "product_id": m.get("id", ""),
+            "module_firmware": m.get("module_firmware", {}), "config_defaults": defaults,
+            "requires": sorted(vp.effective_requires(m))}
+    # DEV-120: with the manifest's own URL the brain (code.py 0.65+) installs every files[]
+    # entry, checked against size + sha256. A local manifest file: product.py only.
+    if a.manifest.startswith("https://"):
+        args["manifest_url"] = a.manifest
+    elif len(m.get("files", [])) > 1:
+        print("This product has more than one file: give --manifest as the raw https URL of "
+              "the pushed manifest, so the brain can read it.")
+        return 2
+    reply = rpc(a.brain, "provision", args)
+    if reply.get("reason") == "source_not_allowed":
+        source = "/".join(str(reply.get("url", "")).split("/")[:5]) + "/"
+        print("The brain installs only from the published poc repo. To test from your fork, "
+              "add this line to the brain's settings.toml (USB drive visible) and restart it:")
+        print('  NOKNOK_DEV_SOURCES = "%s"' % source)
+        return 1
     if not reply.get("accepted"):
         print("The brain refused: %s" % json.dumps(reply))
         return 1

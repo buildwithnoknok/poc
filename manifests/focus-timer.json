@@ -43,7 +43,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/focus_timer.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 6326,
+      "sha256": "eb00ae9518af2aa89bb9a8c9eebc358a0a4ef5d96becf2f0c72ffcfcd0e46805"
     }
   ],
   "3d_files": [],

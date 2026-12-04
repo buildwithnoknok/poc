@@ -39,7 +39,9 @@
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/plant_climate_monitor.py",
       "version": "1.0.0",
-      "required": true
+      "required": true,
+      "size": 6017,
+      "sha256": "a505557ec5fa7c85be5ee4be8c9bd0d9f2c1ad7385a8cdac977015caebfc3d47"
     }
   ],
   "3d_files": [],
