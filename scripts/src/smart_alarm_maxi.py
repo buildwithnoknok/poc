@@ -31,7 +31,7 @@
 #   Tone       six alarm tones, each previewed while you turn.
 #   Display    0 / 90 / 180 / 270 degrees (landscape or portrait layout).
 #
-# Time: c.clock (noknok.py 1.39, DEV-296): the brain syncs UTC over NTP at boot
+# Time: c.clock (noknok.py 1.40, DEV-296): the brain syncs UTC over NTP at boot
 # and every 6 h; the local time comes from the `timezone` setting, summer time
 # (EU / US rules) is computed by c.clock.
 # No WiFi -> "--:--", the timer still works, the alarms wait for the clock.
@@ -238,7 +238,7 @@ def local_now():
     """Local time as a struct_time, or None while the clock is not set (no NTP
     since power-on: the Pico has no battery-backed clock)."""
     clk = getattr(c, "clock", None)
-    if clk is None:                   # brain library older than noknok.py 1.39: UTC only
+    if clk is None:                   # brain library older than noknok.py 1.40: UTC only
         utc = time.time()
         return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)
     return clk.local(zone=str(s.get("timezone", "cet")))

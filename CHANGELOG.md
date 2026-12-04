@@ -6,7 +6,7 @@ Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
 ## smart-alarm-maxi 1.0.3 - 2026-12-05
 
-- DEV-296 - Smart Alarm Maxi takes local time from `c.clock` (brain-Pico noknok.py 1.39): the time-zone / summer-time code moved into the brain library, and the brain now re-syncs NTP every 6 h, so a clock running for weeks no longer drifts. Same zones, same answers. On a brain library older than 1.39 the clock shows UTC until the brain is updated. Compact copy regenerated, hashes updated. Breaking: no.
+- DEV-296 - Smart Alarm Maxi takes local time from `c.clock` (brain-Pico noknok.py 1.40): the time-zone / summer-time code moved into the brain library, and the brain now re-syncs NTP every 6 h, so a clock running for weeks no longer drifts. Same zones, same answers. On a brain library older than 1.40 the clock shows UTC until the brain is updated. Compact copy regenerated, hashes updated. Breaking: no.
 
 ## Products + tooling - 2026-12-04 (DEV-120)
 
