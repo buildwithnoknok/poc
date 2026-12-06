@@ -116,8 +116,13 @@ def tone_id():
 def rotation_id():
  r = str(s.get('rotation', '0'))
  return r if r in ROTATIONS else '0'
+try:
+ import noknok_clock
+ _clk = noknok_clock.clock()
+except ImportError:
+ _clk = None
 def local_now():
- clk = getattr(c, 'clock', None)
+ clk = _clk
  if clk is None:
   utc = time.time()
   return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)

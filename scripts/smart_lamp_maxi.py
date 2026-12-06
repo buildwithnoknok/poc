@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# smart_lamp_maxi.py — noknok Smart Lamp Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.1.1
+# smart_lamp_maxi.py — noknok Smart Lamp Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.1.2
 #
 # The top lamp of the Smart Lamp family: lamp + clock + kitchen timer + wake-up
 # light. Modules: LEDs 16x (or 8x), LED Button, Knob, Buzzer, Display.
@@ -30,8 +30,9 @@
 #           set_brightness, no module firmware involved), then the buzzer rings.
 #           Needs the clock, i.e. WiFi at power-on.
 #
-# Time: the brain syncs UTC over NTP at boot (code.py). The local time comes
-# from the `timezone` setting; summer time (EU / US rules) is computed here, so
+# Time: the brain syncs UTC over NTP at boot (code.py); with noknok_clock (brain 0.72+,
+# DEV-296) it also re-syncs every 6 h. The local time comes from the `timezone` setting;
+# summer time (EU / US rules) comes from noknok_clock, on older brains from the code here, so
 # the clock is right all year without the phone. No WiFi -> "--:--", the timer
 # still works, the alarm waits for the clock.
 #
@@ -219,9 +220,17 @@ def sunrise_minutes(): return max(1, min(60, int(s.get("sunrise_minutes", 15))))
 def alarm_on():        return bool(s.get("alarm_on"))
 def alarm_min():       return parse_hhmm(s.get("alarm_time", "07:00"))
 
+try:                    # DEV-296: the brain's shared clock (brain-Pico code.py 0.72+): same zones,
+    import noknok_clock  # plus a periodic NTP re-sync, so a lamp running for weeks does not drift
+    _clk = noknok_clock.clock()
+except ImportError:     # older brain: the zone code above
+    _clk = None
+
 def local_now():
     """Local time as a struct_time, or None while the clock is not set (no NTP
     since power-on: the Pico has no battery-backed clock)."""
+    if _clk is not None:
+        return _clk.local(zone=str(s.get("timezone", "cet")))
     utc = time.time()
     if time.localtime(utc).tm_year < 2025:
         return None

@@ -1,7 +1,7 @@
 {
   "id": "smart-alarm-maxi-v1",
   "name": "Smart Alarm Maxi",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -29,10 +29,10 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_alarm_maxi.py",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "required": true,
-      "size": 26161,
-      "sha256": "64d76f0febd379dcb4efc62a6f67d628f34a655fba688ffef5fcf7db91bb873d"
+      "size": 26228,
+      "sha256": "29a423107790e120e0d6d5760f759e497adf9f6647a417a7f253fa367ba6542c"
     }
   ],
 

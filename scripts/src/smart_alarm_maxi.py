@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.0.3
+# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.0.4
 #
 # The alarm-clock sibling of the Smart Lamp Maxi (same modules: LEDs 16x (or
 # 8x), LED Button, Knob, Buzzer, Display). Lamp + clock + kitchen timer + wake-up
@@ -31,7 +31,7 @@
 #   Tone       six alarm tones, each previewed while you turn.
 #   Display    0 / 90 / 180 / 270 degrees (landscape or portrait layout).
 #
-# Time: c.clock (noknok.py 1.40, DEV-296): the brain syncs UTC over NTP at boot
+# Time: noknok_clock (brain-Pico code.py 0.72+, DEV-296): the brain syncs UTC over NTP at boot
 # and every 6 h; the local time comes from the `timezone` setting, summer time
 # (EU / US rules) is computed by c.clock.
 # No WiFi -> "--:--", the timer still works, the alarms wait for the clock.
@@ -110,8 +110,8 @@ def fmt_mmss(seconds):
     return "%d:%02d" % (seconds // 60, seconds % 60)
 
 
-# Time zones + summer time: c.clock in noknok.py (DEV-296). The manifest's
-# `timezone` options are the ids of noknok.Clock.ZONES.
+# Time zones + summer time: noknok_clock (DEV-296). The manifest's
+# `timezone` options are the ids of noknok_clock.Clock.ZONES.
 
 # ── Alarm tones ────────────────────────────────────────────────────────────────
 # Each tone is a list of (frequency Hz, note length ms, step ms): the note is
@@ -234,11 +234,17 @@ def rotation_id():
     r = str(s.get("rotation", "0"))
     return r if r in ROTATIONS else "0"
 
+try:                                  # DEV-296: the brain's shared clock (brain-Pico code.py 0.72+)
+    import noknok_clock
+    _clk = noknok_clock.clock()
+except ImportError:
+    _clk = None
+
 def local_now():
     """Local time as a struct_time, or None while the clock is not set (no NTP
     since power-on: the Pico has no battery-backed clock)."""
-    clk = getattr(c, "clock", None)
-    if clk is None:                   # brain library older than noknok.py 1.40: UTC only
+    clk = _clk
+    if clk is None:                   # brain without noknok_clock (before code.py 0.72): UTC only
         utc = time.time()
         return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)
     return clk.local(zone=str(s.get("timezone", "cet")))

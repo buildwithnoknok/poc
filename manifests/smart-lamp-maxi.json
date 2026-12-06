@@ -1,7 +1,7 @@
 {
   "id": "smart-lamp-maxi-v1",
   "name": "Smart Lamp Maxi",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -29,10 +29,10 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_maxi.py",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "required": true,
-      "size": 36933,
-      "sha256": "1602b9bb5213d4c354cdde06461db0ca6ca60ed07284ac0296823094974bab7c"
+      "size": 37441,
+      "sha256": "730695637041422ab3b3c4be860ceb4a8fa3067bf0bfe58b3cad4c1561e381ba"
     }
   ],
 
