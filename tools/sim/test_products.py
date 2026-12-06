@@ -810,6 +810,23 @@ def test_lamp_mini():
     check(btn_colors(sim, 0)[-1] == WARM, "status LED glows the lamp colour")
     check(sim.where("leds", 8.9, 9.5)[0][1][0] == WARM, "a free app colour steps to warm white first")
     check(sim.settings.v["brightness"] == 120 and sim.settings.v["on"], "off-grid 100 steps to 120")
+    # v1.3.0: the button LED is lit only while pressed + 3 s after
+    sim = Sim(buttons=1, leds=True)
+    sim.tap(0, t=2.0)                                     # 120 -> 180
+    sim.at(8.0, lambda: sim.settings.app_sets(color="#00FF00", brightness=200))   # app change
+    sim.run(script("smart_lamp_mini.py"), seconds=11)
+    bc = sim.where("btn0.color")
+    check(bc and bc[0][1] == (0, 0, 0) and bc[0][0] < 0.5, "button LED starts dark")
+    check(sim.where("btn0.color", 1.9, 2.5) and sim.where("btn0.color", 1.9, 2.5)[0][1] == WARM,
+          "press lights the button LED in the lamp colour")
+    check(sim.where("btn0.color", 4.5, 5.5)[-1][1] == (0, 0, 0), "dark 3 s after the press")
+    check(not sim.where("btn0.color", 7.5, 11.0), "an app change does not light the button LED")
+    # inside the window a step repaints the lit LED with the new colour
+    sim = Sim(buttons=1, leds=True)
+    sim.press(0, t=1.0, hold=1.3)                         # colour step: red
+    sim.run(script("smart_lamp_mini.py"), seconds=6)
+    check(sim.where("btn0.color", 1.9, 2.6)[-1][1] == (255, 0, 0), "colour step: button LED shows the new colour")
+    check(sim.where("btn0.color", 5.0, 6.0)[-1][1] == (0, 0, 0), "dark again 3 s after the release")
     # a hold while off does nothing
     sim = Sim(buttons=1, leds=True)
     sim.settings.v.update(on=False)

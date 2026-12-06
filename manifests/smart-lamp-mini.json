@@ -1,7 +1,7 @@
 {
   "id": "smart-lamp-mini-v1",
   "name": "Smart Lamp Mini",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -22,10 +22,10 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_mini.py",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "required": true,
-      "size": 7840,
-      "sha256": "ccb100739345e45b3841c53cb22ed0310ff4576a2e47a316fa912ac0d5bdc180"
+      "size": 9354,
+      "sha256": "6b578e97f8493fdacaff07fad291cabf7c89504611d7440db0e1101465be6302"
     }
   ],
 
@@ -40,7 +40,7 @@
   "controls": [
     { "control": "Button short press",            "action": "Next brightness: off → 1 → 2 → 3 → 4 → 5 → off" },
     { "control": "Button hold (1 s)",             "action": "Next colour — one step per hold, 12 colours" },
-    { "control": "Button LED",                    "action": "Shows the lamp colour while the lamp is on" },
+    { "control": "Button LED",                    "action": "Dark by default; lights in the lamp colour while you press and for 3 s after, then goes dark" },
     { "control": "Hold button while plugging in", "action": "Factory reset — keep holding until the LED flashes and goes dark (about 8 s)" }
   ],
 

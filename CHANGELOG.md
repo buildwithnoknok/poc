@@ -4,6 +4,9 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## smart-lamp-mini 1.3.0 - 2026-12-06
+- The button LED is no longer lit all the time. It is dark by default, lights in the lamp colour when the button is pressed, follows any brightness or colour step, and goes dark 3 s after the last press. Changes from the app do not light it. The `controls` line for the button LED says so. Simulator tests added (dark at start, lit on press, dark after 3 s, app change leaves it dark, colour step repaints it). Breaking: no.
+
 ## smart-lamp-mini 1.2.0 - 2026-12-06
 - Colour hold now steps ONE warm white plus 11 hues (12 colours total); neutral white and cool white are removed. A neutral/cool white saved earlier is not in the palette, so the next hold goes to warm white first. Bench (Christopher, LEDs 16x): 1 s hold steps colours, app settings page works. Breaking: no.
 
