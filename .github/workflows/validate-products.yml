@@ -4,12 +4,19 @@
 # The manifest schema comes from the public Ecosystem repo (one home for the spec).
 # To BLOCK merging on failure, the poc `protect-main` ruleset must list the check
 # "validate-products / validate" as required (repo setting, Christopher).
+# DEV-297: the same job runs the PC product simulator (tools/sim) against the REAL brain library
+# from brain-Pico main: a golden check that the fake brain matches noknok.py, then the logic test
+# of every catalog product (a product without a test_* function fails). Daily as well, because
+# a noknok.py change in brain-Pico can break the fake without any poc commit.
 name: validate-products
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,3 +42,23 @@ jobs:
           NOKNOK_SCHEMA: _ecosystem/software/product-manifest.schema.json
       - name: Check every product in the catalog
         run: python -I tools/validate_product.py --all --schema _ecosystem/software/product-manifest.schema.json
+      - uses: actions/checkout@v4
+        with:
+          repository: buildwithnoknok/brain-Pico
+          path: _brain
+          sparse-checkout: |
+            software/noknok.py
+            software/noknok_usb.py
+            software/noknok_feeds.py
+            tools/fixtures/feeds
+          sparse-checkout-cone-mode: false
+      - name: Simulator golden check (fakebrain matches noknok.py)
+        run: python -I tools/sim/test_fakebrain_api.py
+        env:
+          NK_BRAIN: _brain
+          NK_REQUIRE_BRAIN: "1"
+      - name: Product logic tests (every catalog product has one)
+        run: python -I tools/sim/test_products.py
+        env:
+          NK_BRAIN: _brain
+          NK_REQUIRE_BRAIN: "1"

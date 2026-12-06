@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools/sim (fakebrain 1.1.0) - 2026-12-06
+
+- DEV-297 - the PC product simulator runs in CI (`validate-products` workflow, the same job as the validator, plus a daily run) against the brain library from brain-Pico `main`. New `tools/sim/test_fakebrain_api.py`, a golden check: every method, parameter name, default and constant of the fake brain must exist in the real `noknok.py` / `noknok_usb.py` (it found and fixed seven differences, among them a fake `buzzer.beep()` and `button.is_pressed()` that do not exist on the brain, and renamed parameters). `c.clock` in the simulator IS the real `noknok.Clock` code on the fake clock, and `noknok_feeds` uses it too, so the sim and the brain cannot disagree on time zones and summer time. `Settings.set` returns changed / rejected like the real one; the display model knows `native_text` and `rotation`. New logic test for Smart Alarm Maxi (alarm, wake-up light, snooze, summer-time switch, four zones, no NTP, portrait). Rule: a product in the catalog needs a `test_*` function, CI fails otherwise; the six products published before the rule are listed in `NO_TEST_YET` (the list may only shrink). Breaking: no (products unchanged).
+
 ## smart-alarm-maxi 1.0.3 - 2026-12-05
 
 - DEV-296 - Smart Alarm Maxi takes local time from `c.clock` (brain-Pico noknok.py 1.40): the time-zone / summer-time code moved into the brain library, and the brain now re-syncs NTP every 6 h, so a clock running for weeks no longer drifts. Same zones, same answers. On a brain library older than 1.40 the clock shows UTC until the brain is updated. Compact copy regenerated, hashes updated. Breaking: no.

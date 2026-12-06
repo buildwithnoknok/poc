@@ -9,12 +9,56 @@ shows and plays), not I2C. Used for the exploration-account products (20 Nov 202
     sim.at(2.0, lambda: sim.tap(0))          # press button 0 at t = 2 s
     sim.run("scripts/quiz_buzzers.py", seconds=30)
     sim.log                                  # list of (t, kind, detail)
+
+The brain library is NOT copied here: with a brain-Pico clone next to poc (or NK_BRAIN=<path>),
+c.clock is the REAL noknok.Clock code (time zones, summer time, `ok` before NTP) running on the
+fake clock, and the module constants (BLACK, LANDSCAPE, ...) are read from the real noknok.py.
+test_fakebrain_api.py checks that every fake method exists in noknok.py with matching parameters.
 """
-import sys, types, time as _realtime, runpy
+import os, sys, types, ast, gc, time as _realtime, runpy
+
+__version__ = "1.1.0"   # 1.1.0 (DEV-297): real noknok.Clock as c.clock, constants from noknok.py,
+                        # Settings.set returns changed/rejected like the real one, LEDs presets, rotation
 
 
 class StopSim(BaseException):
     pass
+
+
+# -- the real brain library (read-only: parsed, never imported: it needs CircuitPython) --------------
+BRAIN = os.environ.get("NK_BRAIN") or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                   "..", "..", "..", "brain-Pico")
+NOKNOK_PY = os.path.join(BRAIN, "software", "noknok.py")
+
+
+def _load_real():
+    """(constants, Clock class, version) from the real noknok.py, or (None, None, None) without it.
+    Constants = module-level UPPER_CASE names bound to a plain number or string."""
+    if not os.path.isfile(NOKNOK_PY):
+        return None, None, None
+    with open(NOKNOK_PY, encoding="utf-8") as f:
+        src = f.read()
+    tree = ast.parse(src)
+    consts, keep, version = {}, [], None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if isinstance(node.value, ast.Constant) and isinstance(node.value.value, (int, float, str)):
+                if name == "__version__":
+                    version = node.value.value
+                elif name.isupper():
+                    consts[name] = node.value.value
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in ("_days", "_year", "Clock"):
+            keep.append(node)
+    names = {n.name for n in keep}
+    if names != {"_days", "_year", "Clock"}:
+        return consts, None, version             # noknok.py older than 1.40: no c.clock
+    ns = {"time": _realtime, "_gmtime": _realtime.gmtime}
+    exec(compile(ast.Module(body=keep, type_ignores=[]), NOKNOK_PY, "exec"), ns)
+    return consts, ns["Clock"], version
+
+
+REAL_CONSTANTS, RealClock, REAL_VERSION = _load_real()
 
 
 class _Status:
@@ -47,9 +91,6 @@ class FakeButton:
     def reset_count(self):
         self.count = 0
 
-    def is_pressed(self):
-        return self.down
-
 
 class FakeKnob:
     def __init__(self, sim):
@@ -66,8 +107,8 @@ class FakeKnob:
     def reset(self):
         self.position = 0
 
-    def set_position(self, v):
-        self.position = v
+    def set_position(self, value):
+        self.position = value
 
 
 class FakeBuzzer:
@@ -76,17 +117,15 @@ class FakeBuzzer:
     def __init__(self, sim):
         self.sim = sim
 
-    def play(self, f, ms, vol=100):
-        self.sim.log.append((self.sim.now, "buzz", (f, ms, vol)))
+    def play(self, freq_hz, duration_ms, volume=100):
+        self.sim.log.append((self.sim.now, "buzz", (freq_hz, duration_ms, volume)))
 
-    beep = play
+    def note(self, freq_hz, duration_ms, volume=100, gap_ms=50):
+        self.play(freq_hz, duration_ms, volume)
+        self.sim.sleep((duration_ms + gap_ms) / 1000)
 
-    def note(self, f, ms, vol=100, gap_ms=50):
-        self.play(f, ms, vol)
-        self.sim.sleep((ms + gap_ms) / 1000)
-
-    def tune(self, i):
-        self.sim.log.append((self.sim.now, "tune", i))
+    def tune(self, tune_id):
+        self.sim.log.append((self.sim.now, "tune", tune_id))
 
     def stop(self):
         self.sim.log.append((self.sim.now, "buzz.stop", None))
@@ -96,10 +135,10 @@ class FakeBuzzer:
 
 
 class FakeDisplay:
-    width, height = 160, 80
-
     def __init__(self, sim):
         self.sim = sim
+        self.width, self.height = 160, 80   # the module boots in LANDSCAPE
+        self.native_text = True
         self.regions_ = {}
         self.shown = {}          # region -> last text/icon
         self.texts = []          # free text calls
@@ -108,6 +147,11 @@ class FakeDisplay:
     def _l(self, kind, d):
         self.sim.log.append((self.sim.now, kind, d))
 
+    def _cell(self, size):
+        """Character width: the module's square 8x8 font for multiples of 8 (if native_text),
+        else the brain's 8x16 font, half as wide as high."""
+        return size if (self.native_text and size % 8 == 0) else size // 2
+
     def clear(self, color=0):
         self.shown.clear()
         self._l("disp.clear", color)
@@ -115,15 +159,16 @@ class FakeDisplay:
     def fill_rect(self, x, y, w, h, color):
         self._l("disp.rect", (x, y, w, h, color))
 
-    def text(self, s, size=16, color=0xFFFFFF, bg="auto", x=0, y=0, **kw):
+    def text(self, s, size=16, color=0xFFFFFF, bg="auto", x=0, y=0, font=None, wrap=True, line_gap=None,
+             max_w=None, max_h=None, native=None):
         self.texts.append(str(s))
         self.shown["@%d,%d" % (x, y)] = str(s)
         self._l("disp.text", (str(s), size, x, y))
-        if x + len(str(s).split("\n")[0]) * (size if size % 8 == 0 else size // 2) > self.width + 0:
+        if x + len(str(s).split("\n")[0]) * self._cell(size) > self.width:
             raise AssertionError("text %r (size %d) does not fit at x=%d" % (s, size, x))
 
-    def print(self, *a, **kw):
-        self._l("disp.print", " ".join(str(x) for x in a))
+    def print(self, *args, sep=" ", end="\n", size=None, color=None):
+        self._l("disp.print", sep.join(str(x) for x in args))
 
     def region(self, name, x, y, w, h, size=16, color=0xFFFFFF, bg="auto", align="left"):
         if x + w > self.width or y + h > self.height:
@@ -131,12 +176,14 @@ class FakeDisplay:
         self.regions_[name] = dict(x=x, y=y, w=w, h=h, size=size)
         return name
 
-    def set(self, name, text=None, icon=None, image=None, size=None, color=None, **kw):
+    def set(self, name, text=None, icon=None, image=None, size=None, color=None, align=None, bg=None):
         self.colors[name] = color
+        if name not in self.regions_:
+            raise KeyError("region %r was never defined (d.region first)" % name)
         r = self.regions_[name]
         size = size or r["size"]
         if text is not None:
-            cell = size if size % 8 == 0 else size // 2
+            cell = self._cell(size)
             first = str(text).split("\n")[0]
             if len(first) * cell > r["w"]:
                 raise AssertionError("region %r: %r (size %d) wider than %d px" % (name, first, size, r["w"]))
@@ -148,8 +195,8 @@ class FakeDisplay:
         self._l("disp.set", (name, self.shown[name]))
         return True
 
-    def icon(self, *a, **kw):
-        self._l("disp.icon", a)
+    def icon(self, name, x=0, y=0, scale=1, size=None, color=0xFFFFFF, bg="auto"):
+        self._l("disp.icon", (name, x, y))
 
     def backlight(self, level):
         self._l("disp.backlight", level)
@@ -157,11 +204,22 @@ class FakeDisplay:
     def on(self): self._l("disp.on", None)
     def off(self): self._l("disp.off", None)
     def sleep(self): self._l("disp.sleep", None)
-    def rotation(self, r): self._l("disp.rotation", r)
+    def rotation(self, rot):
+        # like the real one: the screen is cleared, width/height swap, regions off the panel are dropped
+        o = {"portrait": 0, "landscape": 1, "portrait_flipped": 2, "landscape_flipped": 3}.get(rot, rot)
+        self.width, self.height = (160, 80) if o & 1 else (80, 160)
+        self.shown.clear()
+        dropped = [n for n, r in self.regions_.items()
+                   if r["x"] + r["w"] > self.width or r["y"] + r["h"] > self.height]
+        for n in dropped:
+            del self.regions_[n]
+        self._l("disp.rotation", o)
+        return dropped
 
 
 class FakeLeds16:
     LED_COUNT = 16
+    PRESET_RAINBOW, PRESET_BREATHE, PRESET_CHASE, PRESET_WIPE, PRESET_TWINKLE, PRESET_SUNDOWN = 1, 2, 3, 4, 5, 6
 
     def __init__(self, sim):
         self.sim = sim
@@ -173,8 +231,8 @@ class FakeLeds16:
     def set_all(self, r, g, b, w=0):
         self.frame = [(r, g, b, w)] * 16; self._l()
 
-    def fill(self, hexc, w=0):
-        self.set_all((hexc >> 16) & 255, (hexc >> 8) & 255, hexc & 255, w)
+    def fill(self, hex_color, w=0):
+        self.set_all((hex_color >> 16) & 255, (hex_color >> 8) & 255, hex_color & 255, w)
 
     def white(self, level=255):
         self.set_all(0, 0, 0, level)
@@ -182,16 +240,19 @@ class FakeLeds16:
     def off(self):
         self.set_all(0, 0, 0, 0)
 
-    def set_pixel(self, i, r, g, b, w=0):
-        self.frame = list(self.frame); self.frame[i] = (r, g, b, w); self._l()
+    def set_pixel(self, index, r, g, b, w=0):
+        self.frame = list(self.frame); self.frame[index] = (r, g, b, w); self._l()
 
-    def set_all_pixels(self, px):
-        px = [tuple(p) + (0,) * (4 - len(p)) for p in list(px)[:16]]
+    def set_all_pixels(self, pixels):
+        px = [tuple(p) + (0,) * (4 - len(p)) for p in list(pixels)[:16]]
         px += [(0, 0, 0, 0)] * (16 - len(px))
         self.frame = px; self._l()
 
-    def set_brightness(self, b):
-        pass
+    def set_brightness(self, brightness):
+        self.sim.log.append((self.sim.now, "leds16.bri", brightness))
+
+    def play_preset(self, preset, speed=0, r=0, g=0, b=0, w=0):
+        self.sim.log.append((self.sim.now, "leds16.preset", (preset, speed, r, g, b, w)))
 
     def status(self):
         return {"limited": False}
@@ -204,26 +265,28 @@ class FakeSettings:
     def __init__(self):
         self.v, self.infos, self.cb = {}, {}, None
 
-    def defaults(self, d):
-        for k, x in d.items():
+    def defaults(self, defs):
+        for k, x in defs.items():
             self.v.setdefault(k, x)
 
-    def get(self, k, default=None):
-        return self.v.get(k, default)
+    def get(self, key, default=None):
+        return self.v.get(key, default)
 
-    def set(self, k, x):
-        if k in self.infos:
-            raise ValueError("info values are read-only")
-        self.v[k] = x
+    def set(self, key, value):
+        """Like noknok.Settings.set: True if the value changed, False if equal or read-only."""
+        if key in self.infos or (key in self.v and self.v[key] == value):
+            return False
+        self.v[key] = value
+        return True
 
     def all(self):
         return dict(self.v)
 
-    def info(self, k, fn):
-        self.infos[k] = fn
+    def info(self, key, provider):
+        self.infos[key] = provider
 
-    def on_change(self, cb):
-        self.cb = cb
+    def on_change(self, callback):
+        self.cb = callback
 
     def app_sets(self, **kw):               # simulate the app changing values
         self.v.update(kw)
@@ -245,13 +308,19 @@ class FakeConductor:
         self.settings = s.settings
         self.picohub = None
         self.role = {}
+        self.clock = s.clock                 # the REAL noknok.Clock on the fake clock (None without brain-Pico)
         for name, lst in s.thirdparty.items():
             setattr(self, name, lst)
 
-    def enumerate(self, *a, **k): return 0
-    def enumerate_all(self, *a, **k): return 0
-    def load_roles(self, *a, **k): return None
-    def sleep(self, s): FakeConductor.sim.sleep(s)
+    def enumerate(self, total_timeout_sec=10): return 0
+    def enumerate_all(self, dp=None, dm=None): return 0
+    def load_roles(self, filename=None): return None
+    def sleep(self, seconds): FakeConductor.sim.sleep(seconds)
+
+
+def shared_clock():
+    """noknok.clock(): the running sim's Clock (noknok_feeds binds this function at import)."""
+    return FakeConductor.sim.clock if FakeConductor.sim else None
 
 
 class Sim:
@@ -267,6 +336,7 @@ class Sim:
         self.buzzer = FakeBuzzer(self) if buzzer else None
         self.leds16 = FakeLeds16(self) if leds16 else None
         self.settings = FakeSettings()
+        self.clock = RealClock() if RealClock else None   # c.clock: real zone + summer-time code
         self.thirdparty = thirdparty or {}
         self.end = 0
 
@@ -322,12 +392,19 @@ class Sim:
         FakeConductor.sim = self
         fake = types.ModuleType("noknok")
         fake.Conductor = FakeConductor
+        fake.__dict__.update(REAL_CONSTANTS or {})          # BLACK, LANDSCAPE, ... from the real noknok.py
+        if RealClock:
+            fake.Clock = RealClock
+            fake.clock = shared_clock
         tp = types.ModuleType("noknok_thirdparty")
         tp.attach = lambda c, *a, **k: None
         tp.assign = lambda *a, **k: None
         saved = {k: sys.modules.get(k) for k in ("noknok", "noknok_thirdparty")}
         sys.modules["noknok"], sys.modules["noknok_thirdparty"] = fake, tp
         real = (_realtime.monotonic, _realtime.sleep, _realtime.time)
+        had_mem_free = hasattr(gc, "mem_free")
+        if not had_mem_free:
+            gc.mem_free = lambda: 120000                  # CircuitPython only; products read it for info pages
         _realtime.monotonic, _realtime.sleep = self.monotonic, self.sleep
         if self.epoch0 is not None:
             _realtime.time = lambda: self.epoch0 + self.now
@@ -338,6 +415,8 @@ class Sim:
                 pass
         finally:
             _realtime.monotonic, _realtime.sleep, _realtime.time = real
+            if not had_mem_free:
+                del gc.mem_free
             for k, v in saved.items():
                 if v is None:
                     sys.modules.pop(k, None)

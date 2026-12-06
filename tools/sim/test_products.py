@@ -8,16 +8,54 @@
 Each test drives the product with scripted button / knob / sensor events on a fake clock and
 checks what it showed, played and lit. Not a bench test: no I2C, no real timing.
 """
-import os, sys, random
+import os, sys, random, json
 sys.path.insert(0, os.path.dirname(__file__))
+import fakebrain
 from fakebrain import Sim
 
 POC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 FAILS = []
+COVERED = set()          # product scripts a test ran (filled by script())
+
+# RULE (DEV-297): every product in manifests/catalog.json has a test_* function here.
+# CI fails for a catalog product without one. These products were published before the rule;
+# they are the only exceptions, and the list may only shrink (a listed product that gets a test
+# must be removed from it, the check says so).
+NO_TEST_YET = {"multicolor_lamp_16x.py", "smart_lamp_maxi.py", "smart_lamp_mini.py", "smart_lamp.py",
+               "whack_a_mole.py", "button_light.py"}
 
 
 def script(name):
+    COVERED.add(name)
     return os.path.join(POC, "scripts", name)
+
+
+def catalog_scripts():
+    """{product id: product.py file name} of every product in the public catalog."""
+    with open(os.path.join(POC, "manifests", "catalog.json"), encoding="utf-8") as f:
+        cat = json.load(f)
+    out = {}
+    for p in cat["products"]:
+        with open(os.path.join(POC, "manifests", p["manifest"].rsplit("/", 1)[1]), encoding="utf-8") as f:
+            m = json.load(f)
+        for fl in m.get("files", []):
+            if fl.get("dest") == "product.py":
+                out[p["id"]] = fl["url"].rsplit("/", 1)[1]
+    return out
+
+
+def check_coverage(skipped):
+    print("coverage: every catalog product has a logic test")
+    products = catalog_scripts()
+    for pid, name in sorted(products.items()):
+        tested = name in COVERED or name in skipped
+        if tested and name in NO_TEST_YET:
+            check(False, "%s has a test now: remove %s from NO_TEST_YET" % (pid, name))
+        elif not tested and name not in NO_TEST_YET:
+            check(False, "%s (%s) has NO logic test: add a test_* function to tools/sim/test_products.py "
+                         "(Ecosystem software/authoring-products.md, 'Logic test')" % (pid, name))
+    print("  ok   %d catalog products, %d without a test yet (listed in NO_TEST_YET)"
+          % (len(products), len(NO_TEST_YET)))
 
 
 def check(cond, msg):
@@ -461,6 +499,10 @@ class Net:
 def feeds_lib():
     sys.path.insert(0, os.path.join(BRAIN, "software"))
     import noknok_feeds as nf
+    # On the brain noknok_feeds asks noknok.clock() for zones / summer time / "clock set?".
+    # Imported here (outside a sim) it found no noknok and fell back to its own copy: point it
+    # at the sim's REAL noknok.Clock instead, so the tests run the code the brain runs (DEV-297).
+    nf._clock = fakebrain.shared_clock if fakebrain.RealClock else None
     net = Net()
     nf._http[0] = net
     nf._geo_cache.clear()
@@ -484,6 +526,8 @@ def test_bus():
     check(sim.settings.infos["stop_found"]() == "Bern, Bahnhof" and sim.settings.infos["next_min"]() is not None, "info rows")
     check(sim.settings.infos["source"]().startswith("transport.opendata.ch"), "attribution info row")
     check(any("limit=15" in u for u in net.urls) and len(net.urls) <= 2, "one request per refresh (%d in 14 s)" % len(net.urls))
+    if sim.clock:
+        check(sim.clock._net_at is not None, "noknok_feeds used c.clock (fetch held the NTP re-sync off)")
     # green with time to spare
     nf, net = feeds_lib()
     sim = Sim(buttons=1, display=True, epoch0=1795159500 - 300)
@@ -576,6 +620,61 @@ def test_power():
     check(shown(sim, "level")[-1].startswith("no data: no clock"), "no clock: 'no data: no clock'")
 
 
+# ---------------------------------------------------------------------------------------------
+# Smart Alarm Maxi: the first product on c.clock (noknok.py 1.40, DEV-296). The sim's c.clock
+# is the REAL noknok.Clock code, so these checks pin the zone / summer-time rules too.
+# ---------------------------------------------------------------------------------------------
+def alarm_sim(epoch0, **settings):
+    sim = Sim(buttons=1, knob=True, display=True, buzzer=True, leds16=True, epoch0=epoch0)
+    sim.settings.v.update(settings)
+    return sim
+
+
+def test_alarm():
+    print("smart_alarm_maxi")
+    # 1 Jul 2026 04:59 UTC = 06:59 summer time in "cet": the wake-up light runs, 07:00 rings
+    sim = alarm_sim(1782881940, alarm_armed="1", alarm1_time="07:00", sunrise_minutes=15)
+    sim.tap(0, t=62)                                      # press while ringing = snooze
+    sim.run(script("smart_alarm_maxi.py"), seconds=66)
+    clock = shown(sim, "clock")
+    check(clock[:1] == ["06:59"] and "07:00" in clock, "summer time cet: 04:59 UTC shows 06:59, then 07:00: %s" % clock)
+    check(seen(sim, "info", "Good morning"), "wake-up light before the alarm")
+    check(seen(sim, "info", "ALARM! snooze"), "alarm 1 rings at 07:00")
+    check(any(t >= 60 for (t, d) in sim.where("buzz")), "the alarm tone plays")
+    check(any(x in ("Snooze 5:00", "Snooze 4:59") for x in shown(sim, "info")), "press = snooze 5 min: %s" % shown(sim, "info")[-1:])
+    check(seen(sim, "bell", "icon:bell") and seen(sim, "armed", "1"), "bell + '1' while alarm 1 is armed")
+    # summer time starts 29 Mar 2026 01:00 UTC: 01:59 -> 03:00 local
+    sim = alarm_sim(1774745940)
+    sim.run(script("smart_alarm_maxi.py"), seconds=65)
+    check(shown(sim, "clock")[:1] == ["01:59"] and "03:00" in shown(sim, "clock"), "summer time switch: 01:59 -> 03:00 (%s)" % shown(sim, "clock"))
+    # winter, other zones: 6 Dec 2026 12:00 UTC
+    for zone, want in (("cet", "13:00"), ("us_e", "07:00"), ("uk", "12:00"), ("jp", "21:00")):
+        sim = alarm_sim(1796558400, timezone=zone)
+        sim.run(script("smart_alarm_maxi.py"), seconds=2)
+        check(shown(sim, "clock")[-1:] == [want], "zone %s: 12:00 UTC is %s (%s)" % (zone, want, shown(sim, "clock")[-1:]))
+    check(sim.clock.offset(1796558400, "jp") == 9 * 3600, "c.clock is the real noknok.Clock (jp +9 h)")
+    # button: one press arms alarm 1 (after the double-press window)
+    sim = alarm_sim(1796558400)
+    sim.tap(0, t=1.0)
+    sim.run(script("smart_alarm_maxi.py"), seconds=2.5)
+    check(sim.settings.v["alarm_armed"] == "1" and seen(sim, "info", "Alarm 1 on"), "one press arms alarm 1")
+    # double press = sundown
+    sim = alarm_sim(1796558400)
+    sim.tap(0, t=1.0); sim.tap(0, t=1.2)
+    sim.run(script("smart_alarm_maxi.py"), seconds=3)
+    check(any(x.startswith("Sundown") for x in shown(sim, "info")), "double press starts the sundown")
+    # no NTP yet: no time, alarms wait
+    sim = alarm_sim(100, alarm_armed="both")
+    row = []
+    sim.at(1.5, lambda: row.append(sim.settings.infos["clock"]()))    # read it while the fake clock runs
+    sim.run(script("smart_alarm_maxi.py"), seconds=2)
+    check(shown(sim, "clock")[-1:] == ["--:--"] and seen(sim, "info", "No WiFi"), "no clock: --:-- and 'No WiFi'")
+    check(row == ["not set - no WiFi"], "info row says the clock is not set: %s" % row)
+    # portrait: hours and minutes on two lines
+    sim = alarm_sim(1796558400, rotation="90")
+    sim.run(script("smart_alarm_maxi.py"), seconds=2)
+    check(shown(sim, "clock_h")[-1:] == ["13"] and shown(sim, "clock_m")[-1:] == ["00"], "portrait layout: 13 / 00")
+
 
 def data_products_available():
     """The three data products need their scripts in POC and noknok_feeds.py in brain-Pico."""
@@ -587,11 +686,20 @@ def data_products_available():
 if __name__ == "__main__":
     tests = [test_quiz, test_duel, test_focus, test_focus_stop, test_box, test_breath, test_plant, test_guard,
              test_metronome, test_dice, test_stopwatch, test_morse, test_level, test_meter]
+    skipped = set()
     if data_products_available():
         tests += [test_bus, test_weather, test_power]
     else:
+        skipped |= {"bus_stop_board.py", "weather_board.py", "power_price_board.py"}
         print("SKIPPED the 3 data products (need scripts/bus_stop_board.py, weather_board.py, power_price_board.py "
               "and brain-Pico software/noknok_feeds.py; set NK_BRAIN to a brain-Pico clone)")
+    if fakebrain.RealClock:
+        tests.append(test_alarm)
+    else:
+        skipped.add("smart_alarm_maxi.py")
+        print("SKIPPED smart_alarm_maxi (needs noknok.Clock from brain-Pico software/noknok.py 1.40+; set NK_BRAIN)")
+    if skipped and os.environ.get("NK_REQUIRE_BRAIN"):
+        FAILS.append("NK_REQUIRE_BRAIN is set but brain-Pico was not found at %s" % fakebrain.BRAIN)
     for t in tests:
         try:
             t()
@@ -599,6 +707,7 @@ if __name__ == "__main__":
             import traceback
             traceback.print_exc()
             FAILS.append("%s raised %r" % (t.__name__, e))
+    check_coverage(skipped)
     print("\nFAILED: %d" % len(FAILS) if FAILS else "\nALL OK")
     for f in FAILS:
         print(" -", f)
