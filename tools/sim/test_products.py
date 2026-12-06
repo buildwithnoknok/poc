@@ -821,6 +821,15 @@ def test_lamp_mini():
         check(False, "no LEDs module must stop the product")
     except SystemExit:
         check(True, "no LEDs module: stops with a message")
+    # v1.1.0: a noknok LEDs 16x alone runs the lamp (before, it parked the product)
+    sim = Sim(buttons=1, leds16=True)
+    sim.tap(0, t=1.0)                                     # 120 -> 180
+    sim.run(script("smart_lamp_mini.py"), seconds=3)
+    frames = sim.where("leds16")
+    check(frames and frames[0][1] == ((255, 175, 95, 0),) * 16,
+          "LEDs 16x alone: warm white on all 16 LEDs, white die off")
+    check([d for (t, d) in sim.where("leds16.bri")][:2] == [120, 180],
+          "LEDs 16x: starts at 120, short press steps brightness to 180")
 
 
 def test_lamp_midi():

@@ -1,4 +1,4 @@
-# smart_lamp_mini.py — noknok Smart Lamp Mini (Setup 3: USB LEDs + one LED Button)  v1.0.0
+# smart_lamp_mini.py — noknok Smart Lamp Mini (Setup 3: USB LEDs + one LED Button)  v1.1.0
 #
 # The smallest lamp in the Smart Lamp family: a USB LEDs module for light and a
 # single LED Button for everything else.
@@ -19,8 +19,10 @@
 # next of the 5 levels, an off-palette colour steps to warm white first.
 # Persistence is the Conductor's (runtime Store, never a file: DEV-18).
 #
-# The lamp drives EVERY connected USB LEDs module (c.leds), so a second module
-# for a brighter lamp works with no code change.
+# The lamp drives EVERY connected USB LEDs module (c.leds = 8x, c.leds16 = 16x),
+# so a second module for a brighter lamp works with no code change.
+#
+# v1.1.0: also runs on the noknok LEDs 16x (before, a 16x alone parked the product).
 
 from noknok import Conductor
 import time
@@ -96,7 +98,10 @@ c.enumerate_all()      # both buses: the I2C button + the USB LEDs
 c.load_roles()         # no roles in this product; harmless if the file is missing
 
 button = c.ledbutton[0] if c.ledbutton else None
-lamps  = c.leds        # ALL connected USB LEDs modules
+# ALL connected USB LEDs modules: the 8x (c.leds) and the 16x (c.leds16, v1.1.0).
+# The 16x driver has the same API (set_brightness / set_all / off); its white
+# die stays off here (set_all w=0), so the colours match the 8x.
+lamps  = list(c.leds) + list(getattr(c, "leds16", []))
 
 if not lamps:
     print("[smart_lamp_mini] FAILED: no USB LEDs module found")
