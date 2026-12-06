@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 # tools/sim: run noknok products on the PC
 
 `fakebrain.py` fakes the brain (Conductor, LED Button, Knob, Buzzer, Display, LEDs 8x and 16x,
-c.settings, c.clock, the knob factory-reset hold and the third-party boards) with a fake clock, so a
+c.settings, the knob factory-reset hold and the third-party boards) with a fake clock, so a
 `product.py` runs in seconds on the PC. Like CircuitPython, `time.localtime()` is UTC inside a run.
 `test_products.py` drives every catalog product (23 on 6 Dec 2026) with scripted presses, knob turns,
 app changes and sensor values.
@@ -34,12 +34,10 @@ NK_BRAIN=<path to a brain-Pico clone> python tools/sim/test_products.py
 python tools/sim/test_fakebrain_api.py     # golden check: the fake brain matches noknok.py
 ```
 
-**It uses the real brain library where it can.** With brain-Pico found, `c.clock` is the real
-`noknok.Clock` code (time zones, summer time, "clock not set before NTP") running on the fake clock,
-the constants (`BLACK`, `LANDSCAPE`, ...) come from the real `noknok.py`, and the data products use
+**It uses the real brain library where it can.** With brain-Pico found, the constants (`BLACK`, `LANDSCAPE`, ...) come from the real `noknok.py`, and the data products use
 the real `noknok_feeds.py` with RECORDED API answers (`brain-Pico/tools/fixtures/feeds/`) instead of
 the internet. Without brain-Pico the tests that need it are skipped (CI sets `NK_REQUIRE_BRAIN=1`,
-which turns a skip into a failure).
+which turns a skip into a failure). Smart Alarm Maxi needs `c.clock`, which the brain library does not have since noknok.py 1.41 (DEV-337); its test is skipped with a note while the brain has no `Clock`, and runs again when `c.clock` returns.
 
 **Golden check.** `test_fakebrain_api.py` parses the real `noknok.py` / `noknok_usb.py` and fails if
 a fake offers a method, a parameter name, a default or a constant the real library does not have:

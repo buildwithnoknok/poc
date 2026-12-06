@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools/sim (fakebrain 1.2.1) - 2026-12-06
+
+- DEV-339 - the simulator follows brain-Pico noknok.py 1.41, which took `noknok.Clock` / `c.clock` out again (DEV-337). `c.clock` and the fake `noknok.Clock` / `clock` exist only while the real `noknok.py` has them, the golden check asserts exactly that, and the Smart Alarm Maxi test is skipped with a note (and no longer counts as a missing brain under `NK_REQUIRE_BRAIN`) until DEV-296 comes back. README updated. Brain library untouched, products unchanged. Breaking: no.
+
 ## tools/sim (fakebrain 1.2.0) - 2026-12-06
 
 - DEV-297 - every catalog product now has a logic test: Button Light, Whack-a-Mole, Smart Lamp Mini, Smart Lamp (Midi), Multicolor Lamp 16x and Smart Lamp Maxi got theirs, and `NO_TEST_YET` is empty (keep it so). The simulator gained what they need: the noknok LEDs 8x (`Sim(leds=True)`, same class tree as `noknok_usb.NoknokLEDs`), the LEDs 16x `status()` with the real dict (temperature, thermal / USB-power dimming and cuts, `None` = no answer), the knob factory-reset hold (`c.check_factory_reset`), and `time.localtime()` / `time.mktime()` in UTC like CircuitPython, so a product doing its own time-zone maths gets the same answer on a desk PC and in CI. The golden check covers the 8x too. No product changed. Breaking: no.

@@ -1007,8 +1007,10 @@ if __name__ == "__main__":
         tests.append(test_alarm)
     else:
         skipped.add("smart_alarm_maxi.py")
-        print("SKIPPED smart_alarm_maxi (needs noknok.Clock from brain-Pico software/noknok.py 1.40+; set NK_BRAIN)")
-    if skipped and os.environ.get("NK_REQUIRE_BRAIN"):
+        print("SKIPPED smart_alarm_maxi (needs noknok.Clock from brain-Pico noknok.py 1.40; the brain has none since 1.41, DEV-337)")
+    # a brain WAS found but has no Clock (1.41): that skip is expected, not a missing brain
+    missing_brain = skipped - ({"smart_alarm_maxi.py"} if fakebrain.REAL_VERSION else set())
+    if missing_brain and os.environ.get("NK_REQUIRE_BRAIN"):
         FAILS.append("NK_REQUIRE_BRAIN is set but brain-Pico was not found at %s" % fakebrain.BRAIN)
     for t in tests:
         try:

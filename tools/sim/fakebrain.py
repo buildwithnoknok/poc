@@ -17,7 +17,8 @@ test_fakebrain_api.py checks that every fake method exists in noknok.py with mat
 """
 import os, sys, types, ast, gc, calendar, time as _realtime, runpy
 
-__version__ = "1.2.0"   # 1.2.0 (DEV-297): noknok LEDs 8x (Sim(leds=True)), LEDs 16x status() with the
+__version__ = "1.2.1"   # 1.2.1 (DEV-339): follows noknok.py 1.41 - no Clock / c.clock when the brain has none
+                        # 1.2.0 (DEV-297): noknok LEDs 8x (Sim(leds=True)), LEDs 16x status() with the
                         # real dict, time.localtime/mktime in UTC like CircuitPython
                         # 1.1.0 (DEV-297): real noknok.Clock as c.clock, constants from noknok.py,
                         # Settings.set returns changed/rejected like the real one, LEDs presets, rotation
@@ -353,7 +354,8 @@ class FakeConductor:
         self.settings = s.settings
         self.picohub = None
         self.role = {}
-        self.clock = s.clock                 # the REAL noknok.Clock on the fake clock (None without brain-Pico)
+        if s.clock:                          # c.clock only where the brain has it (noknok.py 1.40; gone in 1.41)
+            setattr(self, "clock", s.clock)  # the REAL noknok.Clock on the fake clock
         for name, lst in s.thirdparty.items():
             setattr(self, name, lst)
 

@@ -174,10 +174,13 @@ def main():
             top.add(n.name)
         elif isinstance(n, ast.Assign):
             top |= {t.id for t in n.targets if isinstance(t, ast.Name)}
-    exported = {"Conductor", "Clock", "clock"} | set(fakebrain.REAL_CONSTANTS or {})
+    # Clock / clock exist only while the brain has them (1.40 only; reverted in 1.41, DEV-337)
+    exported = {"Conductor"} | ({"Clock", "clock"} if fakebrain.RealClock else set()) | set(fakebrain.REAL_CONSTANTS or {})
     missing = sorted(exported - top)
     check(not missing, "every name of the fake noknok module exists in noknok.py %s" % (missing or ""))
-    check(fakebrain.RealClock is not None, "c.clock is the real noknok.Clock (noknok.py 1.40+)")
+    has_clock = "Clock" in top
+    check((fakebrain.RealClock is not None) == has_clock,
+          "the sim has c.clock exactly when noknok.py has Clock (noknok.py %s: %s)" % (fakebrain.REAL_VERSION, has_clock))
 
     print("\nFAILED: %d" % len(FAILS) if FAILS else "\nFAKEBRAIN MATCHES noknok.py")
     for f in FAILS:
