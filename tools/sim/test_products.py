@@ -18,11 +18,10 @@ FAILS = []
 COVERED = set()          # product scripts a test ran (filled by script())
 
 # RULE (DEV-297): every product in manifests/catalog.json has a test_* function here.
-# CI fails for a catalog product without one. These products were published before the rule;
-# they are the only exceptions, and the list may only shrink (a listed product that gets a test
-# must be removed from it, the check says so).
-NO_TEST_YET = {"multicolor_lamp_16x.py", "smart_lamp_maxi.py", "smart_lamp_mini.py", "smart_lamp.py",
-               "whack_a_mole.py", "button_light.py"}
+# CI fails for a catalog product without one. NO_TEST_YET held the 6 products published before the
+# rule; since 6 Dec 2026 all of them have a test and it is empty. Keep it empty: a new product gets
+# its test in the same pull request, never an entry here.
+NO_TEST_YET = set()
 
 
 def script(name):
@@ -676,6 +675,316 @@ def test_alarm():
     check(shown(sim, "clock_h")[-1:] == ["13"] and shown(sim, "clock_m")[-1:] == ["00"], "portrait layout: 13 / 00")
 
 
+# ---------------------------------------------------------------------------------------------
+# The products published before the test rule (DEV-297 follow-up, 6 Dec 2026)
+# ---------------------------------------------------------------------------------------------
+def on_log(sim, fn):
+    """Call fn(t, kind, detail) for every log entry as it happens (to react to what the product does)."""
+    class L(list):
+        def append(self, x):
+            list.append(self, x)
+            fn(*x)
+    sim.log = L()
+
+
+def btn_colors(sim, i):
+    return [d for (t, d) in sim.where("btn%d.color" % i)]
+
+
+def test_button_light():
+    print("button_light")
+    sim = Sim(buttons=1, buzzer=True)
+    sim.tap(0, t=1.0)                                     # off
+    sim.tap(0, t=2.0)                                     # on again
+    sim.at(3.0, lambda: sim.settings.app_sets(color="#FF0000", brightness=255))
+    sim.at(4.0, lambda: sim.settings.app_sets(color="nonsense", brightness=255))
+    sim.run(script("button_light.py"), seconds=5)
+    cols = btn_colors(sim, 0)
+    check(sim.where("buzz")[:1] == [(0.0, (660, 80, 40))], "beeps once at start")
+    check(cols[0] == (0, 40, 10), "default #00FF40 at brightness 40: %s" % (cols[:1],))
+    check([d for (t, d) in sim.where("btn0.color", 0.9, 1.5)] == [(0, 0, 0)], "press switches the LED off")
+    check(sim.where("btn0.color", 1.9, 2.5)[-1][1] == (0, 40, 10), "next press switches it on again")
+    check(sim.where("btn0.color", 2.9, 3.5)[-1][1] == (255, 0, 0), "app colour and brightness repaint the LED")
+    check(cols[-1] == (0, 255, 64), "a broken colour from the app falls back to green: %s" % (cols[-1],))
+    check(sim.settings.v["on"] is True, "on is a setting the app sees")
+    sim = Sim(buzzer=True)                                # no LED Button: runs, no crash
+    sim.run(script("button_light.py"), seconds=1)
+    check(sim.where("buzz") != [], "runs without an LED Button")
+
+
+MOLE, HIT, MISS = (255, 90, 0), (0, 255, 0), (120, 0, 0)
+
+
+def mole_sim(buttons=4, whack=True, react=0.2, knob=True):
+    """Whack-a-Mole with a player who presses every mole `react` s after it lights up."""
+    sim = Sim(buttons=buttons, knob=knob, buzzer=True)
+    lit = {"max": 0}
+
+    def watch(t, kind, d):
+        if kind.startswith("btn") and kind.endswith(".color"):
+            if d == MOLE and whack:
+                sim.tap(int(kind[3:-6]), t=t + react)
+            lit["max"] = max(lit["max"], sum(1 for b in sim.buttons if b.color != (0, 0, 0)))
+    on_log(sim, watch)
+    return sim, lit
+
+
+def test_whack():
+    print("whack_a_mole")
+    random.seed(5)
+    sim, lit = mole_sim()
+    sim.turn(1.0, 2)                                      # level 2 -> 4
+    sim.knob_tap(2.0)                                     # start
+    sim.run(script("whack_a_mole.py"), seconds=40)
+    check([c for c in btn_colors(sim, 0) if c != (0, 0, 0)][:1] == [(0, 70, 70)], "menu: one LED shows level 2 (cyan)")
+    check((110, 60, 0) in btn_colors(sim, 0), "knob turn +2 = level 4 (amber)")
+    moles = [(t, d) for k in range(4) for (t, d) in sim.where("btn%d.color" % k) if d == MOLE]
+    hits = [(t, d) for k in range(4) for (t, d) in sim.where("btn%d.color" % k) if d == HIT and t < 33]
+    misses = [(t, d) for k in range(4) for (t, d) in sim.where("btn%d.color" % k) if d == MISS]
+    check(len(moles) > 20, "moles keep coming for 30 s (%d)" % len(moles))
+    end = max(t for t, d in moles)
+    check(len(hits) + len(misses) == len(moles) and all(t > end for t, d in misses),
+          "every whack within 0.2 s is a hit; only a mole cut off by the end of the round escapes "
+          "(%d hits, %d misses)" % (len(hits), len(misses)))
+    check(min(t for t, d in moles) > 2.4 and max(t for t, d in moles) < 2.6 + 30, "the round lasts 30 s")
+    check(len(set(k for k in range(4) if any(d == MOLE for (t, d) in sim.where("btn%d.color" % k)))) == 4,
+          "moles rise on every button")
+    blips = [d[0] for (t, d) in sim.where("buzz")]
+    check(len(blips) == len(hits) and blips[:3] == [400, 440, 480], "score reveal: one rising blip per point")
+    check(lit["max"] == 1, "never more than ONE LED lit (power rule)")
+    # nobody whacks: every mole gets away; level 2 moles stay up 1.15 s
+    sim, lit = mole_sim(whack=False)
+    sim.knob_tap(1.0)
+    sim.run(script("whack_a_mole.py"), seconds=34)
+    ups = [t for k in range(4) for (t, d) in sim.where("btn%d.color" % k) if d == MOLE]
+    gone = [t for k in range(4) for (t, d) in sim.where("btn%d.color" % k) if d == MISS]
+    check(ups and len(gone) >= len(ups) - 1 and not sim.where("buzz"), "no whack = misses, score 0, no blips")
+    check(abs((min(gone) - min(ups)) - 1.15) < 0.05, "level 2 mole stays up 1.15 s (%.2f)" % (min(gone) - min(ups)))
+    # a press before the mole rose does not count
+    sim, lit = mole_sim(whack=False)
+    sim.knob_tap(1.0)
+    for k in range(4):
+        sim.tap(k, t=1.3)                                 # during the start chime, before the first mole
+    sim.run(script("whack_a_mole.py"), seconds=4)
+    check(not any(d == HIT for k in range(4) for (t, d) in sim.where("btn%d.color" % k)), "early presses are drained")
+    # no knob: any button starts at level 2
+    sim, lit = mole_sim(buttons=2, knob=False)
+    sim.tap(1, t=1.0)
+    sim.run(script("whack_a_mole.py"), seconds=5)
+    check(any(d == MOLE for k in range(2) for (t, d) in sim.where("btn%d.color" % k)), "no knob: a button press starts")
+    # knob held 5 s in the menu = the standard factory reset
+    sim, lit = mole_sim()
+    sim.knob_tap(1.0, hold=6.0)
+    sim.run(script("whack_a_mole.py"), seconds=10)
+    check(sim.where("reset.warn") and sim.where("reset.wipe")[0][0] >= 6.0, "knob held 5 s: warning at 3 s, reset at 5 s")
+    check(not any(d == MOLE for (t, d) in sim.where("btn0.color")), "a reset hold does not start a round")
+    # fewer than 2 LED Buttons: a clear message instead of a game
+    try:
+        Sim(buttons=1).run(script("whack_a_mole.py"), seconds=1)
+        check(False, "one LED Button must stop the game")
+    except SystemExit as e:
+        check("at least 2 LED Buttons" in str(e), "one LED Button: '%s'" % e)
+
+
+WARM = (255, 175, 95)
+
+
+def test_lamp_mini():
+    print("smart_lamp_mini (noknok LEDs 8x)")
+    sim = Sim(buttons=1, leds=True)
+    for t in (1, 2, 3, 4):                                # 120 -> 180 -> 255 -> off -> 20
+        sim.tap(0, t=t)
+    sim.press(0, t=5.0, hold=1.3)                         # hold = next colour, at the 1 s mark
+    sim.at(7.0, lambda: sim.settings.app_sets(color="#123456", brightness=100))
+    sim.press(0, t=8.0, hold=1.3)                         # free colour -> warm white first
+    sim.tap(0, t=10.0)                                    # off-grid 100 -> next level 120
+    sim.run(script("smart_lamp_mini.py"), seconds=11)
+    bri = [d for (t, d) in sim.where("leds.bri")]
+    check(bri[:4] == [120, 180, 255, 20], "short press: 120 > 180 > 255 > off > 20 (%s)" % bri[:4])
+    check(sim.where("leds", 2.9, 3.5)[-1][1][0] == (0, 0, 0) and sim.where("btn0.color", 2.9, 3.5)[-1][1] == (0, 0, 0),
+          "off: LEDs dark, status LED dark")
+    check(sim.where("leds")[0][1] == (WARM,) * 8, "starts warm white on all 8 LEDs")
+    step = sim.where("leds", 5.5, 6.5)
+    check(step and abs(step[0][0] - 6.0) < 0.1 and step[0][1][0] == (255, 240, 225),
+          "hold: next colour (neutral white) at the 1 s mark, while still held")
+    check(btn_colors(sim, 0)[-1] == WARM, "status LED glows the lamp colour")
+    check(sim.where("leds", 8.9, 9.5)[0][1][0] == WARM, "a free app colour steps to warm white first")
+    check(sim.settings.v["brightness"] == 120 and sim.settings.v["on"], "off-grid 100 steps to 120")
+    # a hold while off does nothing
+    sim = Sim(buttons=1, leds=True)
+    sim.settings.v.update(on=False)
+    sim.press(0, t=1.0, hold=1.3)
+    sim.run(script("smart_lamp_mini.py"), seconds=3)
+    check(sim.settings.v["color"] == "#FFAF5F" and sim.settings.v["on"] is False, "hold while off: no colour step")
+    try:
+        Sim(buttons=1).run(script("smart_lamp_mini.py"), seconds=1)
+        check(False, "no LEDs module must stop the product")
+    except SystemExit:
+        check(True, "no LEDs module: stops with a message")
+
+
+def test_lamp_midi():
+    print("smart_lamp (Midi, noknok LEDs 8x)")
+    sim = Sim(buttons=1, knob=True, buzzer=True, leds=True)
+    sim.settings.v.update(sundown_minutes=1)
+    sim.tap(0, t=1.0)                                     # 120 -> 180, click
+    sim.turn(2.0, 1)                                      # warm -> soft white
+    sim.turn(3.0, -1)                                     # back to warm
+    sim.turn(4.0, 5)
+    sim.knob_tap(5.0)                                     # tap = warm white
+    sim.press(0, t=6.0, hold=1.3)                         # hold = sundown mode
+    sim.run(script("smart_lamp.py"), seconds=70)
+    check(sim.where("buzz", 0.9, 1.2) == [(1.02, (1000, 40, 60))] or
+          [d for (t, d) in sim.where("buzz", 0.9, 1.3)] == [(1000, 40, 60)], "brightness step clicks")
+    cols = [d[0] for (t, d) in sim.where("leds", 1.9, 5.5)]
+    check(cols[:2] == [(255, 205, 150), WARM], "knob turns step the colour palette both ways")
+    check(cols[-1] == WARM and sim.where("leds", 4.9, 5.5)[-1][1][0] == WARM, "knob tap = warm white")
+    tones = [d[0] for (t, d) in sim.where("buzz", 6.9, 8)]
+    check(tones == [660, 523, 392], "hold: good-night motif %s" % tones)
+    pre = sim.where("leds.preset")
+    check(pre and pre[0][1] == (6, 1, 255, 175, 95), "sundown mode: SUNDOWN preset, 1 min, lamp colour: %s" % (pre[:1],))
+    lv = [d for (t, d) in sim.where("btn0.color", 7.6, 12.5)]
+    check(len(lv) > 20 and lv[0][0] > lv[10][0], "status LED breathes for 5 s after the toggle")
+    check(sim.settings.v["mode"] == "sundown", "mode setting = sundown")
+    check(sim.settings.v["on"] is False and sim.where("leds")[-1][1][0] == (0, 0, 0),
+          "after sundown_minutes the lamp is off and the app agrees")
+    # after the fade a press starts a fresh one at level 1; hold back to light mode
+    sim = Sim(buttons=1, knob=True, buzzer=True, leds=True)
+    sim.settings.v.update(mode="sundown", on=False)
+    sim.turn(1.0, 3)                                      # ignored while off
+    sim.tap(0, t=2.0)
+    sim.press(0, t=4.0, hold=1.3)
+    sim.run(script("smart_lamp.py"), seconds=6)
+    check(sim.settings.v["color"] == "#FFAF5F", "knob turns are ignored while off")
+    check(sim.where("leds.bri", 1.9, 2.5)[0][1] == 20 and sim.where("leds.preset", 1.9, 2.5),
+          "press while off: level 1 and the fade starts")
+    check(sim.settings.v["mode"] == "light" and sim.where("buzz", 4.9, 5.5)[0][1] == (880, 120, 70),
+          "hold: back to light mode, single note")
+    check(sim.where("leds", 4.9, 5.5)[-1][1][0] == WARM, "light mode: constant light again")
+    # last brightness step = off, with the lower tone
+    sim = Sim(buttons=1, knob=True, buzzer=True, leds=True)
+    sim.settings.v.update(brightness=255)
+    sim.tap(0, t=1.0)
+    sim.run(script("smart_lamp.py"), seconds=2)
+    check(sim.settings.v["on"] is False and sim.where("buzz")[-1][1] == (440, 120, 70), "255 -> off, lower tone")
+
+
+def test_lamp16():
+    print("multicolor_lamp_16x")
+    sim = Sim(leds16=True)
+    ring = sim.leds16
+    rows = {}
+
+    def info(t, *changes, **status):
+        def f():
+            if changes:
+                sim.settings.app_sets(**changes[0])
+            if status:
+                ring.status_ = None if status.get("gone") else dict(ring.status_, **status)
+            rows[t] = (sim.settings.infos["temperature"](), sim.settings.infos["light"]())
+        sim.at(t, f)
+    info(1)
+    sim.at(2, lambda: sim.settings.app_sets(mode="color", color="#FF0000"))
+    sim.at(3, lambda: sim.settings.app_sets(mode="mix", white=160))
+    sim.at(4, lambda: sim.settings.app_sets(mode="disco", brightness="x"))
+    info(5, thermal_pct=70, temp_c=61.5)
+    info(6, thermal_pct=100, vbus_pct=80)
+    info(7, vbus_cut=True)
+    info(8, vbus_cut=False, thermal_cut=True)
+    info(9, gone=True)
+    info(10, {"on": False})
+    sim.run(script("multicolor_lamp_16x.py"), seconds=11)
+    fr = lambda t0, t1: sim.where("leds16", t0, t1)[-1][1][0]
+    check(sim.where("leds16.bri")[0][1] == 120 and fr(0, 0.5) == (0, 0, 0, 255), "default: white LEDs only, brightness 120")
+    check(fr(1.9, 2.5) == (255, 0, 0, 0), "colour mode: RGB only")
+    check(fr(2.9, 3.5) == (255, 0, 0, 160), "colour + white mode: white amount added")
+    check(fr(3.9, 4.5) == (0, 0, 0, 255) and sim.where("leds16.bri", 3.9, 4.5)[-1][1] == 120,
+          "broken mode / brightness from the app fall back to white / 120")
+    check(rows[1] == (30.0, "Normal"), "info rows: temperature and 'Normal' (%s)" % (rows[1],))
+    check(rows[5] == (61.5, "Dimmed - warm (70 %)"), "hot: dimmed, says why (%s)" % (rows[5],))
+    check(rows[6][1] == "Dimmed - weak USB power (80 %)", "weak USB: dimmed (%s)" % (rows[6][1],))
+    check(rows[7][1] == "Off - USB power too weak" and rows[8][1] == "Off - too hot, cooling down", "power cuts named")
+    check(rows[9] == (None, None), "module does not answer: info rows empty, no crash")
+    check(fr(9.9, 10.5) == (0, 0, 0, 0), "on = false: ring off")
+    sim = Sim(leds16=True)
+    sim.settings.v.update(on=False)
+    sim.at(1, lambda: rows.update(off=sim.settings.infos["light"]()))
+    sim.run(script("multicolor_lamp_16x.py"), seconds=2)
+    check(rows["off"] == "Off", "lamp off: light row says Off")
+    try:
+        Sim(leds=True).run(script("multicolor_lamp_16x.py"), seconds=1)
+        check(False, "an 8x board must not run the 16x lamp")
+    except SystemExit:
+        check(True, "only an 8x board found (old firmware): stops with a message")
+
+
+def maxi_sim(epoch0=1796558400, leds="16", **settings):        # 6 Dec 2026 12:00 UTC
+    sim = Sim(buttons=1, knob=True, display=True, buzzer=True, leds16=(leds == "16"), leds=(leds == "8"),
+              epoch0=epoch0)
+    sim.settings.v.update(settings)
+    return sim
+
+
+def test_lamp_maxi():
+    print("smart_lamp_maxi")
+    sim = maxi_sim()
+    sim.turn(1.0, 1)                                      # brightness 120 -> 130
+    sim.knob_tap(2.0)                                     # knob now changes the colour
+    sim.turn(3.0, 1)                                      # warm -> soft white
+    sim.tap(0, t=9.0)                                     # lamp off
+    sim.press(0, t=11.0, hold=1.3)                        # hold = Sundown (switches on)
+    sim.run(script("smart_lamp_maxi.py"), seconds=14)
+    check(shown(sim, "clock")[:1] == ["13:00"], "clock: 12:00 UTC is 13:00 in cet (%s)" % shown(sim, "clock")[:1])
+    check(sim.where("leds16")[0][1][0] == (160, 80, 0, 95), "LEDs 16x: warm white uses the white die (160,80,0 + W95)")
+    check(sim.settings.v["brightness"] == 130, "knob turn: brightness +1 detent (%s)" % sim.settings.v["brightness"])
+    check(sim.settings.v["color"] == "#FFCD96", "tap, then turn: next colour (soft white)")
+    bc = sim.where("btn0.color", 2.9, 7)
+    check(bc and bc[0][1] == (255, 205, 150) and bc[-1][1] == (0, 0, 0) and 5.9 < bc[-1][0] < 6.3,
+          "button LED shows the new colour for 3 s, then dark")
+    check(sim.where("leds16", 8.9, 9.5)[-1][1][0] == (0, 0, 0, 0) and 0.15 in [d for (t, d) in sim.where("disp.backlight")],
+          "press: lamp off, backlight down to 15 %")
+    check([d[0] for (t, d) in sim.where("buzz", 11.9, 13)] == [660, 523, 392] and seen(sim, "info", "Sundown 30 min"),
+          "hold: Sundown, good-night motif, info line")
+    # summer time, wake-up light, alarm, snooze
+    sim = maxi_sim(1782881940, alarm_on=True, alarm_time="07:00", sunrise_minutes=15)   # 1 Jul 04:59 UTC
+    sim.tap(0, t=62)                                      # press while ringing = snooze
+    sim.run(script("smart_lamp_maxi.py"), seconds=66)
+    check(shown(sim, "clock")[:1] == ["06:59"] and "07:00" in shown(sim, "clock"), "summer time: 06:59, then 07:00")
+    check(seen(sim, "info", "Good morning") and seen(sim, "bell", "icon:bell"), "wake-up light runs, bell shown")
+    check(seen(sim, "info", "ALARM! snooze") and any(d[0] in (784, 988, 1175) for (t, d) in sim.where("buzz")),
+          "alarm rings at 07:00")
+    check(any(x in ("Snooze 5:00", "Snooze 4:59") for x in shown(sim, "info")), "press = snooze 5 min")
+    # other zones, no clock
+    for zone, want in (("us_e", "07:00"), ("uk", "12:00"), ("jp", "21:00")):
+        sim = maxi_sim(timezone=zone)
+        sim.run(script("smart_lamp_maxi.py"), seconds=1)
+        check(shown(sim, "clock")[-1:] == [want], "zone %s: %s (%s)" % (zone, want, shown(sim, "clock")[-1:]))
+    sim = maxi_sim(100, alarm_on=True)
+    row = []
+    sim.at(0.5, lambda: row.append(sim.settings.infos["clock"]()))
+    sim.run(script("smart_lamp_maxi.py"), seconds=1)
+    check(shown(sim, "clock")[-1:] == ["--:--"] and seen(sim, "info", "Alarm: no WiFi") and row == ["not set - no WiFi"],
+          "no NTP: --:--, alarm waits, info row says so")
+    # menu: kitchen timer 1 min, rings, button stops it
+    sim = maxi_sim()
+    sim.knob_tap(1.0, hold=2.3)                           # hold 2 s = menu
+    sim.knob_tap(4.0)                                     # open "Timer" (10 min preselected)
+    sim.turn(5.0, -9)                                     # 1 min
+    sim.knob_tap(6.0)                                     # start
+    sim.tap(0, t=70.0)                                    # stop the ringing
+    sim.run(script("smart_lamp_maxi.py"), seconds=72)
+    check(seen(sim, "m_title", "MENU 1/5") and seen(sim, "m_value", "Timer"), "knob hold 2 s opens the menu")
+    check(seen(sim, "m_value", "10 min") and seen(sim, "m_value", "1 min"), "timer preset 10 min, turned to 1 min")
+    check(seen(sim, "info", "Timer 1:00") and seen(sim, "info", "TIMER! press"), "timer counts down and rings")
+    ring = sim.where("leds16.preset")
+    check(ring and ring[0][1][0] == 2 and 66 < ring[0][0] < 66.5, "at zero the lamp pulses (BREATHE)")
+    check(sim.where("buzz.stop") and not shown(sim, "info")[-1], "button press stops the ringing")
+    # LEDs 8x works too (RGB only)
+    sim = maxi_sim(leds="8")
+    sim.run(script("smart_lamp_maxi.py"), seconds=1)
+    check(sim.where("leds")[0][1][0] == WARM, "noknok LEDs 8x: plain RGB warm white")
+
+
 def data_products_available():
     """The three data products need their scripts in POC and noknok_feeds.py in brain-Pico."""
     return (all(os.path.isfile(os.path.join(POC, "scripts", n)) for n in
@@ -685,7 +994,8 @@ def data_products_available():
 
 if __name__ == "__main__":
     tests = [test_quiz, test_duel, test_focus, test_focus_stop, test_box, test_breath, test_plant, test_guard,
-             test_metronome, test_dice, test_stopwatch, test_morse, test_level, test_meter]
+             test_metronome, test_dice, test_stopwatch, test_morse, test_level, test_meter,
+             test_button_light, test_whack, test_lamp_mini, test_lamp_midi, test_lamp16, test_lamp_maxi]
     skipped = set()
     if data_products_available():
         tests += [test_bus, test_weather, test_power]

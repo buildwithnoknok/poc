@@ -29,6 +29,7 @@ PAIRS = {
     "FakeKnob":      ("noknok.py", "NoknokKnob"),
     "FakeBuzzer":    ("noknok.py", "NoknokBuzzer"),
     "FakeDisplay":   ("noknok.py", "NoknokDisplay"),
+    "FakeLeds":      ("noknok_usb.py", "NoknokLEDs"),
     "FakeLeds16":    ("noknok_usb.py", "NoknokLEDs16"),
     "FakeSettings":  ("noknok.py", "Settings"),
     "FakeConductor": ("noknok.py", "Conductor"),
@@ -41,7 +42,8 @@ SIM_ONLY = {
     "FakeKnob":      {"sim", "position", "pending", "down"},
     "FakeBuzzer":    {"sim"},
     "FakeDisplay":   {"sim", "regions_", "shown", "texts", "colors"},
-    "FakeLeds16":    {"sim", "frame"},
+    "FakeLeds":      {"sim", "frame"},
+    "FakeLeds16":    {"sim", "frame", "status_"},
     "FakeSettings":  {"v", "infos", "cb", "app_sets"},
     "FakeConductor": {"sim"},
 }

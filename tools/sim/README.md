@@ -5,10 +5,28 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # tools/sim: run noknok products on the PC
 
-`fakebrain.py` fakes the brain (Conductor, LED Button, Knob, Buzzer, Display, LEDs 16x, c.settings,
-c.clock and the third-party boards) with a fake clock, so a `product.py` runs in seconds on the PC.
-`test_products.py` drives 18 catalog products (the 13 of DEV-278, the 3 data products of DEV-281,
-the Quiz/Duel games and Smart Alarm Maxi) with scripted presses and sensor values.
+`fakebrain.py` fakes the brain (Conductor, LED Button, Knob, Buzzer, Display, LEDs 8x and 16x,
+c.settings, c.clock, the knob factory-reset hold and the third-party boards) with a fake clock, so a
+`product.py` runs in seconds on the PC. Like CircuitPython, `time.localtime()` is UTC inside a run.
+`test_products.py` drives every catalog product (23 on 6 Dec 2026) with scripted presses, knob turns,
+app changes and sensor values.
+
+```python
+sim = Sim(buttons=2, knob=True, display=True, buzzer=True, leds16=True,   # leds=True: LEDs 8x
+          epoch0=1796558400)              # wall clock (UTC) at sim time 0; leave out = no clock set
+sim.tap(0, t=1.0)                         # press LED Button 0 at 1 s (sim.press(0, t, hold=1.3) to hold)
+sim.turn(2.0, 3); sim.knob_tap(3.0)       # knob: 3 detents at 2 s, a press at 3 s (hold=... to hold)
+sim.at(4.0, lambda: sim.settings.app_sets(color="#FF0000"))   # the app changes a setting
+sim.leds16.status_["thermal_pct"] = 70    # what the LEDs 16x reports (None = no answer)
+sim.run("scripts/<name>.py", seconds=10)
+sim.log                                   # [(t, kind, detail)]; sim.where(kind, since, until) filters
+```
+
+Log kinds: `btnN.color`, `buzz` (freq, ms, volume), `tune`, `buzz.stop`, `disp.set` (region, text),
+`disp.text`, `disp.rect`, `disp.backlight`, `disp.rotation`, `leds` / `leds16` (the whole frame),
+`leds.bri` / `leds16.bri`, `leds.preset` / `leds16.preset`, `reset.warn` / `reset.wipe`.
+Text that does not fit its region or the panel raises an error, as a too-long label would be cut off
+on the module.
 
 ```
 python tools/sim/test_products.py          # needs a brain-Pico clone next to poc, or:
@@ -41,5 +59,6 @@ Bench-test on a real brain before publishing.
 Every product in `manifests/catalog.json` needs a logic test here; CI fails for a catalog product
 whose script no test runs. Copy a `test_*` function, script the presses with `sim.tap` / `sim.press` /
 `sim.turn` / `sim.at`, run the product with `script("<name>.py")`, check what it showed, played and
-lit (`shown`, `seen`, `sim.where`), and add the function to the list at the bottom. The products
-published before this rule are listed in `NO_TEST_YET`; that list may only shrink.
+lit (`shown`, `seen`, `sim.where`), and add the function to the list at the bottom. To react to what
+the product does (press the mole that just lit up), see `on_log` in `test_whack`. `NO_TEST_YET` held
+the 6 products published before the rule; all have a test since 6 Dec 2026 and it stays empty.

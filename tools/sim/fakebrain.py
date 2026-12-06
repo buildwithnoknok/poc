@@ -15,9 +15,11 @@ c.clock is the REAL noknok.Clock code (time zones, summer time, `ok` before NTP)
 fake clock, and the module constants (BLACK, LANDSCAPE, ...) are read from the real noknok.py.
 test_fakebrain_api.py checks that every fake method exists in noknok.py with matching parameters.
 """
-import os, sys, types, ast, gc, time as _realtime, runpy
+import os, sys, types, ast, gc, calendar, time as _realtime, runpy
 
-__version__ = "1.1.0"   # 1.1.0 (DEV-297): real noknok.Clock as c.clock, constants from noknok.py,
+__version__ = "1.2.0"   # 1.2.0 (DEV-297): noknok LEDs 8x (Sim(leds=True)), LEDs 16x status() with the
+                        # real dict, time.localtime/mktime in UTC like CircuitPython
+                        # 1.1.0 (DEV-297): real noknok.Clock as c.clock, constants from noknok.py,
                         # Settings.set returns changed/rejected like the real one, LEDs presets, rotation
 
 
@@ -217,13 +219,55 @@ class FakeDisplay:
         return dropped
 
 
-class FakeLeds16:
-    LED_COUNT = 16
+class FakeLeds:
+    """noknok LEDs (8x, RGB, noknok_usb.NoknokLEDs). Log kinds: "leds" (frame of (r, g, b)),
+    "leds.bri", "leds.preset"."""
+    LED_COUNT = 8
     PRESET_RAINBOW, PRESET_BREATHE, PRESET_CHASE, PRESET_WIPE, PRESET_TWINKLE, PRESET_SUNDOWN = 1, 2, 3, 4, 5, 6
 
     def __init__(self, sim):
         self.sim = sim
+        self.frame = [(0, 0, 0)] * 8
+
+    def _l(self):
+        self.sim.log.append((self.sim.now, "leds", tuple(self.frame)))
+
+    def off(self):
+        self.set_all(0, 0, 0)
+
+    def set_all(self, r, g, b):
+        self.frame = [(r, g, b)] * 8; self._l()
+
+    def set_pixel(self, index, r, g, b):
+        self.frame = list(self.frame); self.frame[index] = (r, g, b); self._l()
+
+    def set_brightness(self, brightness):
+        self.sim.log.append((self.sim.now, "leds.bri", brightness))
+
+    def fill(self, hex_color):
+        self.set_all((hex_color >> 16) & 255, (hex_color >> 8) & 255, hex_color & 255)
+
+    def set_all_pixels(self, pixels):
+        px = [tuple(p)[:3] for p in list(pixels)[:8]]
+        self.frame = px + [(0, 0, 0)] * (8 - len(px)); self._l()
+
+    def play_preset(self, preset, speed=0, r=0, g=0, b=0):
+        self.sim.log.append((self.sim.now, "leds.preset", (preset, speed, r, g, b)))
+
+
+class FakeLeds16(FakeLeds):
+    """noknok LEDs 16x (RGBW, noknok_usb.NoknokLEDs16). Log kinds: "leds16" (frame of (r, g, b, w)),
+    "leds16.bri", "leds16.preset". status() returns `status_` (the real dict layout; a test may change
+    it, or set it to None = the module did not answer)."""
+    LED_COUNT = 16
+
+    def __init__(self, sim):
+        self.sim = sim
         self.frame = [(0, 0, 0, 0)] * 16
+        self.status_ = {"layout": 1, "temp_c": 30.0, "vbus_mv": 5100, "cc1_mv": 1650, "cc2_mv": 0,
+                        "budget_ma": 1500, "led_ma": 0, "led_power": True, "thermal_cut": False,
+                        "vbus_cut": False, "factory_cal": True, "thermal_pct": 100, "vbus_pct": 100,
+                        "limited": False}
 
     def _l(self):
         self.sim.log.append((self.sim.now, "leds16", tuple(self.frame)))
@@ -255,10 +299,11 @@ class FakeLeds16:
         self.sim.log.append((self.sim.now, "leds16.preset", (preset, speed, r, g, b, w)))
 
     def status(self):
-        return {"limited": False}
+        return dict(self.status_) if self.status_ is not None else None
 
     def temperature(self):
-        return 30.0
+        s = self.status()
+        return s["temp_c"] if s else None
 
 
 class FakeSettings:
@@ -303,7 +348,7 @@ class FakeConductor:
         self.knob = [s.knob] if s.knob else []
         self.ledbutton = list(s.buttons)
         self.display = [s.display] if s.display else []
-        self.leds = []
+        self.leds = [s.leds] if s.leds else []
         self.leds16 = [s.leds16] if s.leds16 else []
         self.settings = s.settings
         self.picohub = None
@@ -317,6 +362,23 @@ class FakeConductor:
     def load_roles(self, filename=None): return None
     def sleep(self, seconds): FakeConductor.sim.sleep(seconds)
 
+    def check_factory_reset(self, knob_status, hold_seconds=5.0):
+        """Like the real one: knob held 3 s = warning, held hold_seconds = wipe + reboot. The fake
+        logs "reset.warn" / "reset.wipe" and ends the run (the brain would reboot)."""
+        s = FakeConductor.sim
+        if not (knob_status is not None and knob_status.pressed):
+            self._hold = None
+            return
+        if getattr(self, "_hold", None) is None:
+            self._hold, self._warned = s.now, False
+        held = s.now - self._hold
+        if held >= 3.0 and not self._warned:
+            self._warned = True
+            s.log.append((s.now, "reset.warn", held))
+        if held >= hold_seconds:
+            s.log.append((s.now, "reset.wipe", held))
+            raise StopSim()
+
 
 def shared_clock():
     """noknok.clock(): the running sim's Clock (noknok_feeds binds this function at import)."""
@@ -324,7 +386,7 @@ def shared_clock():
 
 
 class Sim:
-    def __init__(self, buttons=0, knob=False, display=False, buzzer=False, leds16=False,
+    def __init__(self, buttons=0, knob=False, display=False, buzzer=False, leds16=False, leds=False,
                  thirdparty=None, epoch0=None):
         self.epoch0 = epoch0      # wall clock (UTC epoch) at sim time 0; None = leave time.time alone
         self.now = 0.0
@@ -335,6 +397,7 @@ class Sim:
         self.display = FakeDisplay(self) if display else None
         self.buzzer = FakeBuzzer(self) if buzzer else None
         self.leds16 = FakeLeds16(self) if leds16 else None
+        self.leds = FakeLeds(self) if leds else None          # noknok LEDs 8x
         self.settings = FakeSettings()
         self.clock = RealClock() if RealClock else None   # c.clock: real zone + summer-time code
         self.thirdparty = thirdparty or {}
@@ -401,20 +464,26 @@ class Sim:
         tp.assign = lambda *a, **k: None
         saved = {k: sys.modules.get(k) for k in ("noknok", "noknok_thirdparty")}
         sys.modules["noknok"], sys.modules["noknok_thirdparty"] = fake, tp
-        real = (_realtime.monotonic, _realtime.sleep, _realtime.time)
+        real = (_realtime.monotonic, _realtime.sleep, _realtime.time, _realtime.localtime, _realtime.mktime)
         had_mem_free = hasattr(gc, "mem_free")
         if not had_mem_free:
             gc.mem_free = lambda: 120000                  # CircuitPython only; products read it for info pages
         _realtime.monotonic, _realtime.sleep = self.monotonic, self.sleep
         if self.epoch0 is not None:
             _realtime.time = lambda: self.epoch0 + self.now
+        # CircuitPython has no time zones: localtime() is UTC and mktime() its inverse. Without
+        # this a product doing its own zone maths would get the PC's zone on top (CET on a desk PC,
+        # UTC in CI) and pass or fail depending on where it runs.
+        _realtime.localtime = lambda t=None: _realtime.gmtime(_realtime.time() if t is None else t)
+        _realtime.mktime = lambda tt: float(calendar.timegm(tuple(tt)[:6] + (0, 0, 0)))
         try:
             try:
                 runpy.run_path(path, run_name="__main__")
             except StopSim:
                 pass
         finally:
-            _realtime.monotonic, _realtime.sleep, _realtime.time = real
+            (_realtime.monotonic, _realtime.sleep, _realtime.time,
+             _realtime.localtime, _realtime.mktime) = real
             if not had_mem_free:
                 del gc.mem_free
             for k, v in saved.items():
