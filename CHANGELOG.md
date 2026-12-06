@@ -4,6 +4,9 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## smart-lamp-mini 1.4.0 - 2026-12-06
+- Sundown: a double click on the LED Button switches it on or off. The LEDs flash 5 times to confirm (both ways), then the LEDs module fades the lamp from the colour and brightness last set down to off over `sundown_minutes` (new app setting, 5-60 min, default 30; a `mode` setting lets the app start and stop it too). A second double click, or any brightness / colour step, ends it and returns to the steady light at the stored values; when the fade finishes the lamp is off and the app agrees, colour and brightness stay as set. From off, a double click turns the lamp on and starts the fade. A power cycle never resumes a fade. Side effect: a single short press now acts about 0.4 s after you let go (it waits for a possible 2nd click); a click followed by a hold still does both. 16 new simulator checks. Breaking: no.
+
 ## smart-lamp-mini 1.3.0 - 2026-12-06
 - The button LED is no longer lit all the time. It is dark by default, lights in the lamp colour when the button is pressed, follows any brightness or colour step, and goes dark 3 s after the last press. Changes from the app do not light it. The `controls` line for the button LED says so. Simulator tests added (dark at start, lit on press, dark after 3 s, app change leaves it dark, colour step repaints it). Breaking: no.
 

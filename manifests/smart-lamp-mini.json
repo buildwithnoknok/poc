@@ -1,7 +1,7 @@
 {
   "id": "smart-lamp-mini-v1",
   "name": "Smart Lamp Mini",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -22,10 +22,10 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_mini.py",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "required": true,
-      "size": 9354,
-      "sha256": "6b578e97f8493fdacaff07fad291cabf7c89504611d7440db0e1101465be6302"
+      "size": 14178,
+      "sha256": "17bb04998edc1061b069f1d72e3bca61b473e6678f8825536c77e7e647977ca8"
     }
   ],
 
@@ -38,7 +38,8 @@
   ],
 
   "controls": [
-    { "control": "Button short press",            "action": "Next brightness: off → 1 → 2 → 3 → 4 → 5 → off" },
+    { "control": "Button short press",            "action": "Next brightness: off → 1 → 2 → 3 → 4 → 5 → off (acts a moment after you let go, to tell it from a double click)" },
+    { "control": "Button double click",           "action": "Sundown on / off: the lamp fades from its last colour and brightness down to off (length in the app, 30 min by default). The LEDs flash 5 times to confirm. A brightness or colour step ends it" },
     { "control": "Button hold (1 s)",             "action": "Next colour — one step per hold, 12 colours" },
     { "control": "Button LED",                    "action": "Dark by default; lights in the lamp colour while you press and for 3 s after, then goes dark" },
     { "control": "Hold button while plugging in", "action": "Factory reset — keep holding until the LED flashes and goes dark (about 8 s)" }
@@ -49,6 +50,8 @@
   "config_schema": [
     { "id": "on",         "type": "toggle", "label": "Lamp on",     "default": true },
     { "id": "brightness", "type": "slider", "label": "Brightness",  "min": 0, "max": 255, "step": 1, "default": 120, "help": "The button steps through 5 levels; set any value here." },
-    { "id": "color",      "type": "color",  "label": "Lamp colour", "default": "#FFAF5F", "help": "Holding the button steps through 12 preset colours; pick any colour here." }
+    { "id": "color",      "type": "color",  "label": "Lamp colour", "default": "#FFAF5F", "help": "Holding the button steps through 12 preset colours; pick any colour here." },
+    { "id": "mode",       "type": "select", "label": "Mode",        "default": "light", "options": [{"value": "light", "label": "Light"}, {"value": "sundown", "label": "Sundown"}], "help": "Sundown: the lamp fades to off. Double-click the button to switch." },
+    { "id": "sundown_minutes", "type": "slider", "label": "Sundown fade", "min": 5, "max": 60, "step": 5, "unit": "min", "default": 30 }
   ]
 }

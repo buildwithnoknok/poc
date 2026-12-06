@@ -801,7 +801,7 @@ def test_lamp_mini():
     sim.run(script("smart_lamp_mini.py"), seconds=11)
     bri = [d for (t, d) in sim.where("leds.bri")]
     check(bri[:4] == [120, 180, 255, 20], "short press: 120 > 180 > 255 > off > 20 (%s)" % bri[:4])
-    check(sim.where("leds", 2.9, 3.5)[-1][1][0] == (0, 0, 0) and sim.where("btn0.color", 2.9, 3.5)[-1][1] == (0, 0, 0),
+    check(sim.where("leds", 3.4, 3.9)[-1][1][0] == (0, 0, 0) and sim.where("btn0.color", 3.4, 3.9)[-1][1] == (0, 0, 0),
           "off: LEDs dark, status LED dark")
     check(sim.where("leds")[0][1] == (WARM,) * 8, "starts warm white on all 8 LEDs")
     step = sim.where("leds", 5.5, 6.5)
@@ -817,9 +817,9 @@ def test_lamp_mini():
     sim.run(script("smart_lamp_mini.py"), seconds=11)
     bc = sim.where("btn0.color")
     check(bc and bc[0][1] == (0, 0, 0) and bc[0][0] < 0.5, "button LED starts dark")
-    check(sim.where("btn0.color", 1.9, 2.5) and sim.where("btn0.color", 1.9, 2.5)[0][1] == WARM,
+    check(sim.where("btn0.color", 1.9, 2.4) and sim.where("btn0.color", 1.9, 2.4)[0][1] == WARM,
           "press lights the button LED in the lamp colour")
-    check(sim.where("btn0.color", 4.5, 5.5)[-1][1] == (0, 0, 0), "dark 3 s after the press")
+    check(sim.where("btn0.color", 5.4, 6.5)[-1][1] == (0, 0, 0), "dark 3 s after the change (single press acts 0.4 s after the release)")
     check(not sim.where("btn0.color", 7.5, 11.0), "an app change does not light the button LED")
     # inside the window a step repaints the lit LED with the new colour
     sim = Sim(buttons=1, leds=True)
@@ -848,6 +848,90 @@ def test_lamp_mini():
     check([d for (t, d) in sim.where("leds16.bri")][:2] == [120, 180],
           "LEDs 16x: starts at 120, short press steps brightness to 180")
 
+
+def test_lamp_mini_sundown():
+    print("smart_lamp_mini sundown (double click, noknok LEDs 16x)")
+    script_mini = script("smart_lamp_mini.py")
+
+    # double click on: 5 flashes, then the module fades from the stored colour/brightness
+    sim = Sim(buttons=1, leds16=True)
+    sim.tap(0, t=1.0)
+    sim.tap(0, t=1.25)                                    # 2nd click inside 0.4 s
+    sim.run(script_mini, seconds=4)
+    fr = sim.where("leds16", 1.3, 3.9)
+    lit = [x for x in fr if x[1][0] != (0, 0, 0, 0)]
+    check(len(lit) == 5, "double click: 5 flashes on the LEDs 16x (%d)" % len(lit))
+    pre = sim.where("leds16.preset")
+    check(pre and pre[-1][1] == (6, 30, 255, 175, 95, 0), "sundown: SUNDOWN preset, 30 min default, lamp colour: %s" % (pre[-1:],))
+    check(sim.settings.v["mode"] == "sundown" and sim.settings.v["on"] is True, "mode = sundown, lamp on")
+    check(sim.settings.v["brightness"] == 120 and sim.settings.v["color"] == "#FFAF5F",
+          "brightness and colour untouched (a double click is not two brightness steps)")
+    check(sim.where("leds16.bri")[-1][1] == 120, "fade starts at the last set brightness")
+
+    # double click again: back to the steady light, 5 flashes
+    sim = Sim(buttons=1, leds16=True)
+    sim.tap(0, t=1.0); sim.tap(0, t=1.25)
+    sim.tap(0, t=6.0); sim.tap(0, t=6.25)
+    sim.run(script_mini, seconds=9)
+    lit = [x for x in sim.where("leds16", 6.3, 8.9) if x[1][0] != (0, 0, 0, 0)]
+    check(sim.settings.v["mode"] == "light", "2nd double click: mode back to light")
+    check(len(lit) == 5 + 1, "2nd double click: 5 flashes, then the steady light (%d lit frames)" % len(lit))
+    check(sim.where("leds16")[-1][1][0] == (255, 175, 95, 0), "steady warm light again at the stored colour")
+
+    # from OFF: the lamp comes on at the last set brightness and colour
+    sim = Sim(buttons=1, leds16=True)
+    sim.settings.v.update(on=False, brightness=180, color="#00FF00")
+    sim.tap(0, t=1.0); sim.tap(0, t=1.25)
+    sim.run(script_mini, seconds=4)
+    pre = sim.where("leds16.preset")
+    check(sim.settings.v["on"] is True and pre and pre[-1][1] == (6, 30, 0, 255, 0, 0) and
+          sim.where("leds16.bri")[-1][1] == 180, "from off: fade starts at the last colour and brightness")
+
+    # length from the app
+    sim = Sim(buttons=1, leds16=True)
+    sim.settings.v.update(sundown_minutes=45)
+    sim.tap(0, t=1.0); sim.tap(0, t=1.25)
+    sim.run(script_mini, seconds=4)
+    check(sim.where("leds16.preset")[-1][1][1] == 45, "sundown_minutes from the app (45)")
+
+    # a short press / hold ends sundown and acts normally
+    sim = Sim(buttons=1, leds16=True)
+    sim.tap(0, t=1.0); sim.tap(0, t=1.25)
+    sim.tap(0, t=6.0)
+    sim.run(script_mini, seconds=8)
+    check(sim.settings.v["mode"] == "light" and sim.settings.v["brightness"] == 180,
+          "short press during sundown: ends it and steps the brightness")
+
+    # the fade reached off: settings follow, colour and brightness stay as set
+    sim = Sim(buttons=1, leds16=True)
+    sim.settings.v.update(sundown_minutes=1)
+    sim.tap(0, t=1.0); sim.tap(0, t=1.25)
+    sim.run(script_mini, seconds=75)
+    v = sim.settings.v
+    check(v["mode"] == "light" and v["on"] is False and v["brightness"] == 120 and v["color"] == "#FFAF5F",
+          "after the fade: off, mode light, brightness and colour as last set")
+
+    # a power cycle during sundown does not restart the fade
+    sim = Sim(buttons=1, leds16=True)
+    sim.settings.v.update(mode="sundown")
+    sim.run(script_mini, seconds=2)
+    check(sim.settings.v["mode"] == "light" and not sim.where("leds16.preset"),
+          "boot with mode=sundown: starts in light mode, no fade")
+
+    # the app starts / stops sundown by the mode setting
+    sim = Sim(buttons=1, leds16=True)
+    sim.at(2.0, lambda: sim.settings.app_sets(mode="sundown"))
+    sim.run(script_mini, seconds=4)
+    check(sim.where("leds16.preset") and sim.where("leds16.preset")[-1][1][:2] == (6, 30), "app sets mode sundown: the fade starts")
+
+    # click + hold: the click still steps the brightness, the hold the colour
+    sim = Sim(buttons=1, leds16=True)
+    sim.tap(0, t=1.0)
+    sim.press(0, t=1.3, hold=1.3)
+    sim.run(script_mini, seconds=4)
+    check(sim.settings.v["brightness"] == 180 and sim.settings.v["color"] == "#FF0000",
+          "click then hold: brightness step + colour step, no sundown")
+    check(sim.settings.v["mode"] == "light", "click then hold does not start sundown")
 
 def test_lamp_midi():
     print("smart_lamp (Midi, noknok LEDs 8x)")
@@ -1021,7 +1105,7 @@ def data_products_available():
 if __name__ == "__main__":
     tests = [test_quiz, test_duel, test_focus, test_focus_stop, test_box, test_breath, test_plant, test_guard,
              test_metronome, test_dice, test_stopwatch, test_morse, test_level, test_meter,
-             test_button_light, test_whack, test_lamp_mini, test_lamp_midi, test_lamp16, test_lamp_maxi]
+             test_button_light, test_whack, test_lamp_mini, test_lamp_mini_sundown, test_lamp_midi, test_lamp16, test_lamp_maxi]
     skipped = set()
     if data_products_available():
         tests += [test_bus, test_weather, test_power]
