@@ -4,6 +4,9 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## smart-lamp-mini 1.2.0 - 2026-12-06
+- Colour hold now steps ONE warm white plus 11 hues (12 colours total); neutral white and cool white are removed. A neutral/cool white saved earlier is not in the palette, so the next hold goes to warm white first. Bench (Christopher, LEDs 16x): 1 s hold steps colours, app settings page works. Breaking: no.
+
 ## smart-lamp-mini 1.1.0 - 2026-12-06
 - Smart Lamp Mini also runs on the noknok LEDs 16x (type 0x06), alone or next to an 8x module. Before, a 16x on its own left the lamp with no LEDs module, it crashed three times and parked (`no USB LEDs module found`). The script now drives `c.leds` + `c.leds16`; the 16x white die stays off, so the colours match the 8x. Simulator test added (16x alone: warm white on 16 LEDs, brightness steps 120 > 180); all products pass `validate_product.py` and `test_products.py`. Not yet bench-proven on the lamp itself (Mini has never run on hardware, DEV-72). Breaking: no.
 

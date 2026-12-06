@@ -1,4 +1,4 @@
-# smart_lamp_mini.py — noknok Smart Lamp Mini (Setup 3: USB LEDs + one LED Button)  v1.1.0
+# smart_lamp_mini.py — noknok Smart Lamp Mini (Setup 3: USB LEDs + one LED Button)  v1.2.0
 #
 # The smallest lamp in the Smart Lamp family: a USB LEDs module for light and a
 # single LED Button for everything else.
@@ -23,6 +23,7 @@
 # so a second module for a brighter lamp works with no code change.
 #
 # v1.1.0: also runs on the noknok LEDs 16x (before, a 16x alone parked the product).
+# v1.2.0: colour hold steps warm white + 11 hues (12 colours); neutral/cool white are gone.
 
 from noknok import Conductor
 import time
@@ -30,11 +31,9 @@ import time
 # ── Brightness levels: 5 steps, roughly perceptual (each ~1.5-2x the previous) ─
 LEVELS = [20, 64, 120, 180, 255]
 
-# ── Colour palette: 3 whites + 9 hues = 12 (one step per hold, so keep it short) ─
+# ── Colour palette: 1 warm white + 11 hues = 12 (one step per hold, so keep it short) ─
 WHITES = [
-    (255, 175,  95),   # 0  warm white   (~2700 K)
-    (255, 240, 225),   # 1  neutral white
-    (200, 220, 255),   # 2  cool white   (~6500 K)
+    (255, 175,  95),   # 0  warm white   (~2700 K), the only white (v1.2.0)
 ]
 WARM_WHITE_INDEX = 0
 
@@ -50,7 +49,7 @@ def _hsv_hue(h):
     elif h < 300: return (x, 0, c)
     else:         return (c, 0, x)
 
-PALETTE = WHITES + [_hsv_hue(i * 40) for i in range(9)]   # 9 hues, 40 deg apart -> 12 total
+PALETTE = WHITES + [_hsv_hue(i * 360 // 11) for i in range(11)]   # 11 hues, ~33 deg apart -> 12 total
 
 def rgb_to_hex(rgb):
     return "#%02X%02X%02X" % rgb

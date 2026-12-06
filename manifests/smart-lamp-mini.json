@@ -1,7 +1,7 @@
 {
   "id": "smart-lamp-mini-v1",
   "name": "Smart Lamp Mini",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -22,10 +22,10 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_mini.py",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "required": true,
-      "size": 7801,
-      "sha256": "573e9cd952147e14a8d38a9d98e3e5246a9dcefe43299a12fd5f062a7d2df394"
+      "size": 7840,
+      "sha256": "ccb100739345e45b3841c53cb22ed0310ff4576a2e47a316fa912ac0d5bdc180"
     }
   ],
 

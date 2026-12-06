@@ -805,8 +805,8 @@ def test_lamp_mini():
           "off: LEDs dark, status LED dark")
     check(sim.where("leds")[0][1] == (WARM,) * 8, "starts warm white on all 8 LEDs")
     step = sim.where("leds", 5.5, 6.5)
-    check(step and abs(step[0][0] - 6.0) < 0.1 and step[0][1][0] == (255, 240, 225),
-          "hold: next colour (neutral white) at the 1 s mark, while still held")
+    check(step and abs(step[0][0] - 6.0) < 0.1 and step[0][1][0] == (255, 0, 0),
+          "hold: next colour (red, first hue after warm white) at the 1 s mark, while still held")
     check(btn_colors(sim, 0)[-1] == WARM, "status LED glows the lamp colour")
     check(sim.where("leds", 8.9, 9.5)[0][1][0] == WARM, "a free app colour steps to warm white first")
     check(sim.settings.v["brightness"] == 120 and sim.settings.v["on"], "off-grid 100 steps to 120")
