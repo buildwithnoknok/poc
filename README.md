@@ -30,6 +30,28 @@ python tools/compact_product.py scripts/src/smart_alarm_maxi.py scripts/smart_al
 Edit the source, never the generated copy. The tool refuses to write if the copy
 would behave differently. Small products don't need this.
 
+### Precompiled products (`tools/build_product_mpy.py`)
+
+The brain compiles `product.py` on the Pico at every start, and a very large script can need more
+memory for that than the brain has (DEV-340). Such a product ships **precompiled**: `product.py` is a
+one-line stub that imports the real program from a `.mpy` file (CircuitPython bytecode), and the
+readable source sits right next to it. Today this is **Smart Alarm Maxi** (1.0.5+):
+
+| File | What |
+|---|---|
+| `scripts/src/smart_alarm_maxi.py` | the source with comments - edit this one |
+| `scripts/smart_alarm_core.py` | generated compact copy; the `.mpy` is compiled from exactly this file |
+| `scripts/smart_alarm_core.mpy` | what the brain runs (mpy-cross 10.3.1, format 6, CircuitPython 10.x) |
+| `scripts/smart_alarm_maxi.py` | the stub installed as `product.py` |
+
+```
+python tools/build_product_mpy.py scripts/src/smart_alarm_maxi.py smart_alarm_core
+```
+
+The CI check rebuilds the `.mpy` from the committed source with the official mpy-cross 10.3.1 and fails
+if a single byte differs, so the shipped file is always the open source you can read. Whether other
+products and makers should use this route is an open decision (DEV-347).
+
 The earlier trio demos (light-sound-controller, chime-box, two-button-box,
 desk-lamp, desk-lamp-dimmer) were bring-up scaffolding and were retired in
 Sep 2026; they remain in git history.

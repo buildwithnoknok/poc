@@ -40,6 +40,11 @@ jobs:
         run: python -I tools/test_validate_product.py
         env:
           NOKNOK_SCHEMA: _ecosystem/software/product-manifest.schema.json
+      - name: Precompiled products match their open source (DEV-340)
+        run: |
+          curl -sSfL -o /tmp/mpy-cross https://adafruit-circuit-python.s3.amazonaws.com/bin/mpy-cross/linux-amd64/mpy-cross-linux-amd64-10.3.1.static
+          chmod +x /tmp/mpy-cross
+          python -I tools/build_product_mpy.py --check --mpy-cross /tmp/mpy-cross scripts/src/smart_alarm_maxi.py smart_alarm_core
       - name: Check every product in the catalog
         run: python -I tools/validate_product.py --all --schema _ecosystem/software/product-manifest.schema.json
       - uses: actions/checkout@v4
