@@ -634,7 +634,7 @@ def test_alarm():
     # 1 Jul 2026 04:59 UTC = 06:59 summer time in "cet": the wake-up light runs, 07:00 rings
     sim = alarm_sim(1782881940, alarm_armed="1", alarm1_time="07:00", sunrise_minutes=15)
     sim.tap(0, t=62)                                      # press while ringing = snooze
-    sim.run(script("smart_alarm_maxi.py"), seconds=66)
+    sim.run(script("smart_alarm_core.py"), seconds=66)
     clock = shown(sim, "clock")
     check(clock[:1] == ["06:59"] and "07:00" in clock, "summer time cet: 04:59 UTC shows 06:59, then 07:00: %s" % clock)
     check(seen(sim, "info", "Good morning"), "wake-up light before the alarm")
@@ -644,34 +644,34 @@ def test_alarm():
     check(seen(sim, "bell", "icon:bell") and seen(sim, "armed", "1"), "bell + '1' while alarm 1 is armed")
     # summer time starts 29 Mar 2026 01:00 UTC: 01:59 -> 03:00 local
     sim = alarm_sim(1774745940)
-    sim.run(script("smart_alarm_maxi.py"), seconds=65)
+    sim.run(script("smart_alarm_core.py"), seconds=65)
     check(shown(sim, "clock")[:1] == ["01:59"] and "03:00" in shown(sim, "clock"), "summer time switch: 01:59 -> 03:00 (%s)" % shown(sim, "clock"))
     # winter, other zones: 6 Dec 2026 12:00 UTC
     for zone, want in (("cet", "13:00"), ("us_e", "07:00"), ("uk", "12:00"), ("jp", "21:00")):
         sim = alarm_sim(1796558400, timezone=zone)
-        sim.run(script("smart_alarm_maxi.py"), seconds=2)
+        sim.run(script("smart_alarm_core.py"), seconds=2)
         check(shown(sim, "clock")[-1:] == [want], "zone %s: 12:00 UTC is %s (%s)" % (zone, want, shown(sim, "clock")[-1:]))
     check(sim.clock.offset(1796558400, "jp") == 9 * 3600, "c.clock is the real noknok.Clock (jp +9 h)")
     # button: one press arms alarm 1 (after the double-press window)
     sim = alarm_sim(1796558400)
     sim.tap(0, t=1.0)
-    sim.run(script("smart_alarm_maxi.py"), seconds=2.5)
+    sim.run(script("smart_alarm_core.py"), seconds=2.5)
     check(sim.settings.v["alarm_armed"] == "1" and seen(sim, "info", "Alarm 1 on"), "one press arms alarm 1")
     # double press = sundown
     sim = alarm_sim(1796558400)
     sim.tap(0, t=1.0); sim.tap(0, t=1.2)
-    sim.run(script("smart_alarm_maxi.py"), seconds=3)
+    sim.run(script("smart_alarm_core.py"), seconds=3)
     check(any(x.startswith("Sundown") for x in shown(sim, "info")), "double press starts the sundown")
     # no NTP yet: no time, alarms wait
     sim = alarm_sim(100, alarm_armed="both")
     row = []
     sim.at(1.5, lambda: row.append(sim.settings.infos["clock"]()))    # read it while the fake clock runs
-    sim.run(script("smart_alarm_maxi.py"), seconds=2)
+    sim.run(script("smart_alarm_core.py"), seconds=2)
     check(shown(sim, "clock")[-1:] == ["--:--"] and seen(sim, "info", "No WiFi"), "no clock: --:-- and 'No WiFi'")
     check(row == ["not set - no WiFi"], "info row says the clock is not set: %s" % row)
     # portrait: hours and minutes on two lines
     sim = alarm_sim(1796558400, rotation="90")
-    sim.run(script("smart_alarm_maxi.py"), seconds=2)
+    sim.run(script("smart_alarm_core.py"), seconds=2)
     check(shown(sim, "clock_h")[-1:] == ["13"] and shown(sim, "clock_m")[-1:] == ["00"], "portrait layout: 13 / 00")
 
 

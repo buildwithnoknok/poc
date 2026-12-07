@@ -439,9 +439,12 @@ def check_files(m, rep, bytes_for):
                                "python tools/validate_product.py --fix-hashes ..." % dest)
         if dest.endswith(".mpy"):
             src = dest[:-4] + ".py"
-            if bytes_for(dict(f, dest=src, url=str(f.get("url", ""))[:-4] + ".py"))[1] is None:
+            sname, sdata = bytes_for(dict(f, dest=src, url=str(f.get("url", ""))[:-4] + ".py"))
+            if sdata is None:
                 rep.error("files", "%s: an .mpy needs its source %s next to it (the reviewer "
                                    "reads the source)" % (dest, src))
+            else:   # DEV-340: the source the .mpy was built from gets the same safety checks
+                check_script(sname, sdata.decode("utf-8", "replace"), m.get("source") == "community", rep)
     if total > FILES_MAX_BYTES:
         rep.error("files", "the files are %.1f KB together, the brain takes at most %d KB"
                   % (total / 1024, FILES_MAX_BYTES // 1024))

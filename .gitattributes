@@ -30,3 +30,4 @@
 *.xlsx  binary
 *.pptx  binary
 *.bmp   binary
+*.mpy binary
