@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## bus-stop-board 1.1.0 - 2026-12-09
+
+- Readable board (Christopher, bench). Text was drawn at size 12, which the Pico squashes from its 8x16 font (uneven, "skewed" letters), and the rows ran from x=0/y=0 into the Display's rounded corners. Now: the 8x16 font 1:1 (`d.native_text = False`, size 16), everything inside the same 5 px safe area as Smart Alarm Maxi (x 5-155, y 5-75), header + 3 rows, each row split into line / destination / minutes boxes (minutes right-aligned). Destinations are shortened to what a rider recognises in 10 characters ("Bern Wankdorf, Bahnhof" -> "Wankdorf" at a stop in Bern, "Koeniz, Weiermatt" -> "Koeniz", cut at a word). Setting `rows` is now 2-3 (default 3); a saved 4 shows 3. Simulator test rewritten (safe area, one text size, 3 rows, old rows=4). Breaking: no.
+
 ## tools (precompiled products) - 2026-12-07
 
 - DEV-340 follow-up (Tom's conditions) - Smart Alarm Maxi ships PRECOMPILED: the brain runs `scripts/smart_alarm_core.mpy`, whose open source is `scripts/smart_alarm_core.py` (generated from `scripts/src/smart_alarm_maxi.py`). CI now downloads the official Linux mpy-cross 10.3.1 and runs `tools/build_product_mpy.py --check`: the committed .py must be the same program as the source, and compiling it must give the committed .mpy byte for byte. The validator refuses an .mpy that is not format 6 (mpy-cross 10.3.1 / CircuitPython 10.x). README section "Precompiled products". Policy for other products and makers: DEV-347. Product files unchanged. Breaking: no.
