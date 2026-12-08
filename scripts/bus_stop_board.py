@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# bus_stop_board.py - noknok Bus Stop Board  v1.0.0
+# bus_stop_board.py - noknok Bus Stop Board  v1.1.0
 #
 # The next departures of a Swiss bus / tram / train stop on a noknok Display.
 # Data: transport.opendata.ch (built on opentransportdata.swiss) through the brain library
@@ -29,7 +29,7 @@ if not (c.display and c.ledbutton):
 d, btn = c.display[0], c.ledbutton[0]
 
 s = c.settings
-s.defaults({"stop": "Bern, Bahnhof", "stop2": "", "line": "", "walk_min": 3, "rows": 4,
+s.defaults({"stop": "Bern, Bahnhof", "stop2": "", "line": "", "walk_min": 3, "rows": 3,
             "refresh_s": 30, "timezone": "cet", "brightness": 80})
 STD = {"cet": 1, "gmt": 0, "eet": 2}
 
@@ -71,12 +71,58 @@ s.info("next_min", lambda: nxt[0])
 s.info("status", lambda: status[0])
 s.info("source", lambda: nf.SRC_DEPARTURES)
 
+# Layout (landscape 160 x 80). The panel has rounded corners: everything stays inside a 5 px
+# margin, the same safe area as Smart Alarm Maxi (x 5..155, y 5..75).
+# Text is the Pico's 8x16 font drawn 1:1 (native_text off): crisp, 8 px per character.
+# Any other size gets scaled and looks uneven (size 12 did); the module's own 8x8 font at
+# 16 px is only 9 characters wide.
+d.native_text = False
+M = 5                                     # safe margin
+ROW_Y = (23, 41, 59)                      # 3 departure rows under the header
 d.clear(0)
-d.region("head", 0, 0, 112, 14, size=12, align="left")
-d.region("clock", 112, 0, 48, 14, size=12, align="right")
-for i in range(4):
-    d.region("r%d" % i, 0, 16 + i * 16, 160, 14, size=12, align="left")
+d.region("head", M, M, 104, 16, size=16, align="left")       # stop name, 13 characters
+d.region("clock", 115, M, 40, 16, size=16, align="right")    # "12:34"
+for i, y in enumerate(ROW_Y):
+    d.region("l%d" % i, M, y, 24, 16, size=16, align="left")      # line, 3 characters
+    d.region("t%d" % i, 31, y, 80, 16, size=16, align="left")     # destination, 10 characters
+    d.region("m%d" % i, 115, y, 40, 16, size=16, align="right")   # "12'" / "now" / "12:34"
+d.region("msg", M, ROW_Y[0], 150, 16, size=16, align="left")      # notice in place of row 0, 18 characters
 shown = {}
+mode = [None]                             # "msg" or "rows": which boxes own row 0 right now
+
+
+def row0_mode(m):
+    """Row 0 is either one notice box or three cells. On a switch, wipe it and forget what was drawn."""
+    if mode[0] != m:
+        mode[0] = m
+        d.set("msg")                      # wipes the full row-0 strip
+        for k in ("msg", "l0", "t0", "m0"):
+            shown.pop(k, None)
+
+
+DEST_W = 10                               # characters in the destination box
+
+
+def short_dest(dest, city):
+    """Destination in 10 characters, the part a rider recognises (stop in Bern):
+    'Bern Wankdorf, Bahnhof' -> 'Wankdorf'   (own city: the quarter)
+    'Koeniz, Weiermatt'      -> 'Koeniz'     (other town: the town)
+    'Bern, Zentrum Paul Klee'-> 'Zentrum'    (too long: cut at a word)"""
+    d = dest.strip()
+    low, c = d.lower(), city.lower()
+    if c and (low.startswith(c + ",") or low.startswith(c + " ")) and len(d) > len(c) + 1:
+        d = d[len(c) + 1:].strip()                # own city dropped, the rest is the quarter
+    d = d.split(",")[0].strip() or d              # 'Wankdorf, Bahnhof' -> 'Wankdorf'; 'Koeniz, ...' -> 'Koeniz'
+    if len(d) > DEST_W:
+        cut = d.rfind(" ", 0, DEST_W + 1)
+        d = d[:cut] if cut >= 4 else d[:DEST_W]
+    return d
+
+
+def put_row(i, line="", dest="", t="", col=WHITE):
+    put("l%d" % i, line, col)
+    put("t%d" % i, dest, col)
+    put("m%d" % i, t, col)
 
 
 def put(name, text, color=WHITE):
@@ -100,11 +146,12 @@ def render():
     std = STD.get(str(s.get("timezone")), 1)
     stale = data is not None and (err is not None or (age is not None and age > 150))
     if data is None:
-        put("head", (stop_name(which[0]) or "?")[:18], GREY)
+        put("head", (stop_name(which[0]) or "?")[:13], GREY)
         put("clock", "", GREY)
-        put("r0", "loading..." if err is None else "no data: " + str(err)[:15], GREY if err is None else RED)
-        for i in range(1, 4):
-            put("r%d" % i, "")
+        row0_mode("msg")
+        put("msg", "loading..." if err is None else ("no data: " + str(err))[:18], GREY if err is None else RED)
+        for i in range(1, len(ROW_Y)):
+            put_row(i)
         status[0] = "no data yet" if err is None else "error: %s" % err
         lamp((255, 0, 0), 0.3)
         nxt[0] = None
@@ -114,10 +161,11 @@ def render():
         put("clock", "%02d:%02d" % (h, m), GREY if stale else WHITE)
     else:
         put("clock", "--:--", GREY)
-    put("head", data["stop"][:18], GREY if stale else WHITE)
+    put("head", data["stop"][:13], GREY if stale else WHITE)
+    city = data["stop"].split(",")[0].strip()
     walk = clamp(s.get("walk_min"), 0, 30, 3)
     flt = line_filter()
-    nrows = clamp(s.get("rows"), 2, 4, 4)
+    nrows = clamp(s.get("rows"), 2, len(ROW_Y), len(ROW_Y))
     lines = []
     first_ok = None
     for r in data["rows"]:
@@ -131,21 +179,23 @@ def render():
             first_ok = mins
         if len(lines) >= nrows:
             break
-    for i in range(4):
-        if i >= nrows:
-            put("r%d" % i, "")
-        elif i < len(lines):
-            r, mins = lines[i]
-            if mins is None:
-                t, col = "--", GREY
-            else:
-                t = "now" if mins <= 0 else "%d'" % mins if mins < 60 else "%02d:%02d" % nf.local_hm(r["ts"] + r["delay"] * 60, std)
-                col = GREY if (stale or mins < walk) else YELLOW if mins < walk + 2 else GREEN
-            put("r%d" % i, "%-3s %-16.16s %4s" % (r["line"][:3], r["to"], t), col)
-        elif i == 0:
-            put("r0", "no matching departures", GREY)
+    if not lines:
+        row0_mode("msg")
+        put("msg", "no departures", GREY)
+    else:
+        row0_mode("rows")
+    for i in range(len(ROW_Y)):
+        if i >= nrows or i >= len(lines):
+            if i or lines:
+                put_row(i)
+            continue
+        r, mins = lines[i]
+        if mins is None:
+            t, col = "--", GREY
         else:
-            put("r%d" % i, "")
+            t = "now" if mins <= 0 else "%d'" % mins if mins < 60 else "%02d:%02d" % nf.local_hm(r["ts"] + r["delay"] * 60, std)
+            col = GREY if (stale or mins < walk) else YELLOW if mins < walk + 2 else GREEN
+        put_row(i, r["line"][:3], short_dest(r["to"], city), t, col)
     nxt[0] = first_ok
     if stale:
         status[0] = "stale: %s (%ds old)" % (err or "slow", age or 0)

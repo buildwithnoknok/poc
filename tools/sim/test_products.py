@@ -510,18 +510,29 @@ def feeds_lib():
 
 def test_bus():
     print("bus_stop_board")
+
+    def cells(sim, i):
+        """Every (line, destination, minutes) row-i state drawn, in order (empty rows left out)."""
+        ls, ts, ms = (shown(sim, "%s%d" % (k, i)) for k in "ltm")
+        return [x for x in zip(ls, ts, ms) if any(x)]
+
     nf, net = feeds_lib()
     sim = Sim(buttons=1, display=True, epoch0=1795159500 - 300)           # first departure in 5 minutes
     sim.settings.v.update(walk_min=3, refresh_s=20)
     sim.at(10, lambda: sim.settings.app_sets(walk_min=4))
     sim.run(script("bus_stop_board.py"), seconds=14)
-    r0 = [x for x in shown(sim, "r0") if x]
-    check(r0[0] == "loading...", "first screen before the (slow) first fetch: loading...")
-    r0 = [x for x in r0 if x != "loading..."]
-    check(r0 and r0[0].startswith("9") and r0[0].endswith("5'"), "first row: line 9 in 5 minutes: %r" % (r0[:1],))
-    check(sim.display.colors["r0"] == 0xFFD000, "walk 4 min: 5 minutes is 'hurry' (yellow)")
+    check([x for x in shown(sim, "msg") if x][:1] == ["loading..."], "first screen before the (slow) first fetch: loading...")
+    r0 = cells(sim, 0)
+    check(r0 and r0[0][0] == "9" and r0[-1][2] == "5'", "first row: line 9 in 5 minutes: %r" % (r0[-1:],))
+    check(sim.display.colors["m0"] == 0xFFD000, "walk 4 min: 5 minutes is 'hurry' (yellow)")
     check(shown(sim, "head")[-1] == "Bern, Bahnhof" and shown(sim, "clock")[-1] == "08:20", "stop name and local clock %s" % shown(sim, "clock")[-1:])
-    check(all(len(x) <= 26 for r in ("r0", "r1", "r2", "r3") for x in shown(sim, r)), "every row fits 26 characters")
+    check(all(not x.lower().startswith("bern,") for i in range(3) for x in shown(sim, "t%d" % i)), "destinations drop the stop's own city")
+    check(sim.display.native_text is False, "crisp 8x16 font drawn 1:1 (native_text off)")
+    reg = sim.display.regions_
+    check(all(r["x"] >= 5 and r["y"] >= 5 and r["x"] + r["w"] <= 155 and r["y"] + r["h"] <= 75 for r in reg.values()),
+          "every region inside the 5 px safe area (rounded corners)")
+    check(all(r["size"] == 16 for r in reg.values()), "one text size, 16 (no scaled 12 px text)")
+    check(not any("r%d" % i in reg for i in range(4)) and "l3" not in reg, "3 rows, no 4th")
     check(sim.settings.infos["stop_found"]() == "Bern, Bahnhof" and sim.settings.infos["next_min"]() is not None, "info rows")
     check(sim.settings.infos["source"]().startswith("transport.opendata.ch"), "attribution info row")
     check(any("limit=15" in u for u in net.urls) and len(net.urls) <= 2, "one request per refresh (%d in 14 s)" % len(net.urls))
@@ -532,14 +543,20 @@ def test_bus():
     sim = Sim(buttons=1, display=True, epoch0=1795159500 - 300)
     sim.settings.v.update(walk_min=2)
     sim.run(script("bus_stop_board.py"), seconds=4)
-    check(sim.display.colors["r0"] == 0x30FF60, "walk 2 min: 5 minutes is green")
+    check(sim.display.colors["m0"] == 0x30FF60, "walk 2 min: 5 minutes is green")
+    # old saved setting rows=4 is clamped to the 3 rows that fit
+    nf, net = feeds_lib()
+    sim = Sim(buttons=1, display=True, epoch0=1795159500 - 300)
+    sim.settings.v.update(rows=4)
+    sim.run(script("bus_stop_board.py"), seconds=4)
+    check(cells(sim, 2), "rows=4 (saved before 1.1.0) shows 3 rows, no crash")
     # line filter
     nf, net = feeds_lib()
     sim = Sim(buttons=1, display=True, epoch0=1795159500 - 300)
     sim.settings.v.update(line="9")
     sim.run(script("bus_stop_board.py"), seconds=4)
-    rows = [x for r in ("r0", "r1", "r2", "r3") for x in shown(sim, r) if x and x != "loading..."]
-    check(rows and all(x.split()[0] == "9" for x in rows), "line filter 9: %s" % rows[:3])
+    lines = [x for i in range(3) for x in shown(sim, "l%d" % i) if x]
+    check(lines and all(x == "9" for x in lines), "line filter 9: %s" % lines[:3])
     # two stops: the button switches
     nf, net = feeds_lib()
     sim = Sim(buttons=1, display=True, epoch0=1795159500 - 300)
@@ -553,19 +570,19 @@ def test_bus():
     sim.settings.v.update(refresh_s=20)
     sim.at(10, lambda: setattr(net, "fail", OSError(110)))
     sim.run(script("bus_stop_board.py"), seconds=50)
-    check(sim.display.colors["head"] == 0x707070 and sim.display.colors["r0"] == 0x707070, "offline: board kept, greyed")
+    check(sim.display.colors["head"] == 0x707070 and sim.display.colors["t0"] == 0x707070, "offline: board kept, greyed")
     check(sim.settings.infos["status"]().startswith("stale"), "status says stale: %s" % sim.settings.infos["status"]())
     # clock not set
     nf, net = feeds_lib()
     sim = Sim(buttons=1, display=True, epoch0=100)
     sim.run(script("bus_stop_board.py"), seconds=4)
-    check(shown(sim, "clock")[-1] == "--:--" and "--" in shown(sim, "r0")[-1], "no clock (NTP missing): minutes shown as --")
+    check(shown(sim, "clock")[-1] == "--:--" and shown(sim, "m0")[-1] == "--", "no clock (NTP missing): minutes shown as --")
     # nothing yet + error
     nf, net = feeds_lib()
     net.fail = OSError(101)
     sim = Sim(buttons=1, display=True, epoch0=1795159500)
     sim.run(script("bus_stop_board.py"), seconds=5)
-    check(shown(sim, "r0")[-1].startswith("no data"), "first fetch fails: 'no data' line, no crash")
+    check(shown(sim, "msg")[-1].startswith("no data"), "first fetch fails: 'no data' line, no crash")
 
 
 def test_weather():
