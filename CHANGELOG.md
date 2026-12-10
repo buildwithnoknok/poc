@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools (dev_install) - 2026-12-10
+
+- DEV-271 - `tools/dev_install.py` gives one plain line instead of a Python traceback when the brain cannot be reached ("Cannot reach a brain at <ip> (<reason>). Check the IP or name and that this computer is on the same WiFi as the brain.", exit 1), when something else answers (a router page: "not like a noknok brain"; an HTTP error), and when the manifest file or URL cannot be read (exit 2). New offline self-test `tools/test_dev_install.py`, run in CI. Breaking: no.
+
 ## tools (validator) - 2026-12-10
 
 - DEV-270 - `tools/validate_product.py` no longer lets dynamic imports through: `__import__`, `exec`, `eval`, `compile` (called, or just named), `__builtins__`, and imports of `importlib` / `builtins` are now errors (Bob found `__import__('socket')`, `importlib.import_module('wifi')` and `exec('import socket')` passing with exit 0). Module methods such as `re.compile` stay allowed. No catalog product uses any of these; all 23 still pass. Two new self-tests. Breaking: no (only for a maker script that used them).

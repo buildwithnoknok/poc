@@ -40,6 +40,8 @@ jobs:
         run: python -I tools/test_validate_product.py
         env:
           NOKNOK_SCHEMA: _ecosystem/software/product-manifest.schema.json
+      - name: dev_install.py plain error messages (DEV-271)
+        run: python -I tools/test_dev_install.py
       - name: Precompiled products match their open source (DEV-340)
         run: |
           curl -sSfL -o /tmp/mpy-cross https://adafruit-circuit-python.s3.amazonaws.com/bin/mpy-cross/linux-amd64/mpy-cross-linux-amd64-10.3.1.static

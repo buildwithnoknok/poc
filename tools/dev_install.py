@@ -28,6 +28,7 @@ import json
 import os
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,7 +82,33 @@ def rpc(host, op, args, timeout=25):
         return json.loads(r.read().decode())
 
 
+class BrainUnreachable(Exception):
+    """DEV-271: the brain did not answer; the message is for the maker, no traceback."""
+
+
+def call_brain(host, op, args, timeout=25):
+    """rpc() with the network errors turned into one plain sentence (DEV-271)."""
+    try:
+        return rpc(host, op, args, timeout)
+    except urllib.error.HTTPError as e:
+        raise BrainUnreachable("%s answered with HTTP %s: is that a noknok brain?" % (host, e.code))
+    except (urllib.error.URLError, OSError) as e:        # no route, refused, DNS, timeout
+        why = getattr(e, "reason", e)
+        raise BrainUnreachable("Cannot reach a brain at %s (%s). Check the IP or name and that "
+                               "this computer is on the same WiFi as the brain." % (host, why))
+    except ValueError:
+        raise BrainUnreachable("%s answered, but not like a noknok brain (no JSON reply)." % host)
+
+
 def main(argv=None):
+    try:
+        return _main(argv)
+    except BrainUnreachable as e:
+        print(e)
+        return 1
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(description="Install an unpublished product on your brain.")
     ap.add_argument("--manifest", required=True, help="manifest file or raw https URL")
     ap.add_argument("--brain", required=True, help="brain IP or noknok-XXXX.local")
@@ -89,7 +116,11 @@ def main(argv=None):
     ap.add_argument("--skip-check", action="store_true", help="do not run the validator")
     a = ap.parse_args(argv)
 
-    m = load_manifest(a.manifest)
+    try:
+        m = load_manifest(a.manifest)
+    except (OSError, ValueError) as e:                  # DEV-271: missing file, bad URL, not JSON
+        print("Cannot read the manifest %s: %s" % (a.manifest, getattr(e, "reason", e)))
+        return 2
     script = next((f.get("url") for f in m.get("files", [])
                    if isinstance(f, dict) and f.get("dest") == "product.py"), None)
     if not script or not str(script).startswith("https://"):
@@ -102,7 +133,7 @@ def main(argv=None):
             print("\nNot installed: fix the ERRORs first (same check as a pull request).")
             return 1
 
-    hello = rpc(a.brain, "hello", {}, timeout=8)
+    hello = call_brain(a.brain, "hello", {}, timeout=8)
     if hello.get("ap"):
         print("The brain is in setup mode. Set it up with the app first (any product).")
         return 2
@@ -121,7 +152,7 @@ def main(argv=None):
         print("This product has more than one file: give --manifest as the raw https URL of "
               "the pushed manifest, so the brain can read it.")
         return 2
-    reply = rpc(a.brain, "provision", args)
+    reply = call_brain(a.brain, "provision", args)
     if reply.get("reason") == "source_not_allowed":
         source = "/".join(str(reply.get("url", "")).split("/")[:5]) + "/"
         print("The brain installs only from the published poc repo. To test from your fork, "
