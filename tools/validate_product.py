@@ -19,7 +19,10 @@ Exit code 0 = no errors (warnings are for the human reviewer), 1 = errors, 2 = c
 
 Checks
   manifest   JSON, the open schema (Ecosystem software/product-manifest.schema.json),
-             unique id in catalog.json, firmware minimums only for required modules
+             unique id in catalog.json, firmware minimums only for required / optional modules;
+             DEV-360: a module type is required or optional, not both; a third-party board's
+             `address` is one the board can have; for a board without an ID (the brain cannot
+             recognise it, product.py names it) product.py must use the same address
   script     parses as Python; size (warning > 30 KB, error > 45 KB, RDM-21; shrink it with
              tools/compact_product.py); SPDX header (error for community products)
   safety     no network modules, no file writes, no storage/microcontroller (Store and crash
@@ -185,6 +188,11 @@ def load_schema(path=None):
     ]
     for c in candidates:
         if c and os.path.isfile(c):
+            # The board registry sits next to the schema in Ecosystem/software (DEV-360). Without
+            # it (a maker's cached schema) the "can this board have this address" check is skipped.
+            global _boards
+            raw = _read(os.path.join(os.path.dirname(c), "thirdparty-boards.json"))
+            _boards = json.loads(raw).get("boards") if raw else None
             with open(c, encoding="utf-8") as f:
                 return json.load(f)
     if path:
@@ -205,20 +213,83 @@ def load_schema(path=None):
 
 # --- checks ---------------------------------------------------------------------------------
 
+def module_entries(m, keys=("modules_required", "modules_optional")):
+    """The module entries (dicts) of a manifest, required first, then optional (DEV-360)."""
+    return [r for k in keys for r in (m.get(k) if isinstance(m.get(k), list) else [])
+            if isinstance(r, dict)]
+
+
+_boards = None          # thirdparty-boards.json `boards`, set by load_schema(); None = not found
+
+
+def _addr(r):
+    """The fixed address of a module entry as a number, or None."""
+    try:
+        return int(r.get("address"), 16)
+    except (TypeError, ValueError):
+        return None
+
+
+def check_addresses(entries, rep):
+    """DEV-360: a fixed address must be one the board can have, and belong to one board."""
+    seen = set()
+    for r in entries:
+        a, t = _addr(r), r.get("type")
+        if a is None:
+            continue
+        if r.get("count") != 1:
+            rep.error("modules", "%r has an address, so its count must be 1 (one entry per board)" % t)
+        if (t, a) in seen:
+            rep.error("modules", "%r is listed twice at address %s" % (t, r["address"]))
+        seen.add((t, a))
+        can = ((_boards or {}).get(t) or {}).get("addresses")
+        if can and a not in [int(x, 16) for x in can]:
+            rep.error("modules", "%r cannot have address %s (thirdparty-boards.json: %s)"
+                      % (t, r["address"], ", ".join(can)))
+
+
+def check_script_addresses(m, texts, rep):
+    """DEV-360: the brain recognises most boards by their ID. One without an ID (registry
+    auto_detect false, e.g. the Soldered PIR) is named by product.py with tp.assign(), and the
+    brain does not read `address` yet, so the two must agree: the manifest's address is a number
+    in the product's code. Skipped without the board registry (see load_schema)."""
+    want = [r for r in module_entries(m) if _addr(r) is not None
+            and ((_boards or {}).get(r.get("type")) or {}).get("auto_detect") is False]
+    if not want:
+        return
+    used = set()
+    for text in texts:
+        try:
+            used |= {n.value for n in ast.walk(ast.parse(text))
+                     if isinstance(n, ast.Constant) and type(n.value) is int}
+        except SyntaxError:
+            return                        # reported by check_script
+    for r in want:
+        if _addr(r) not in used:
+            rep.error("modules", "the manifest has %r at %s, but the script never uses %s"
+                      % (r.get("type"), r["address"], r["address"]))
+
+
 def check_manifest(m, schema, rep):
     for msg in schema_errors(m, schema, schema):
         rep.error("manifest", msg)
     if not isinstance(m, dict):
         return
-    required = {r.get("type") for r in m.get("modules_required", []) if isinstance(r, dict)}
+    entries = module_entries(m)
+    required = {r.get("type") for r in entries}            # required + optional (DEV-360)
     fw = m.get("module_firmware") if isinstance(m.get("module_firmware"), dict) else {}
     for t in fw:
         if t not in required:
-            rep.error("modules", "module_firmware names %r, which is not in modules_required" % t)
+            rep.error("modules", "module_firmware names %r, which is not in modules_required or "
+                                 "modules_optional" % t)
     # Third-party boards (modules_required[].thirdparty = true, DEV-251) have no firmware: the
     # authoring guide says to leave them out of module_firmware (F3, DEV-281).
-    third = {r.get("type") for r in m.get("modules_required", [])
-             if isinstance(r, dict) and r.get("thirdparty") is True}
+    third = {r.get("type") for r in entries if r.get("thirdparty") is True}
+    must = {r.get("type") for r in module_entries(m, ("modules_required",))}
+    for t in sorted(str(x) for x in must & {r.get("type") for r in
+                                            module_entries(m, ("modules_optional",))}):
+        rep.error("modules", "%r is in modules_required and in modules_optional: choose one" % t)
+    check_addresses(entries, rep)
     for t in sorted(x for x in required if x and x not in fw and x not in third):
         rep.warn("modules", "no firmware minimum for %r (add module_firmware.%s.min)" % (t, t))
     for t in sorted(x for x in fw if x in third):
@@ -486,17 +557,21 @@ def validate_manifest_and_files(m, schema, rep, script_for, image_for, bytes_for
     py = [f for f in m.get("files", []) if isinstance(f, dict) and str(f.get("dest", "")).endswith(".py")]
     if not any(f.get("dest") == "product.py" for f in py):
         rep.error("script", "files[] has no entry with dest 'product.py'")
+    texts = []
     for f in py:
         name, text = script_for(f)
         if text is None:
             rep.error("script", "%s (for %s) is missing" % (name, f.get("dest")))
         else:
+            texts.append(text)
             check_script(name, text, community, rep)
             # DEV-281: a product that reads public data must say so in the manifest (the app
             # shows "needs your home Wi-Fi").
             if FEEDS_IMPORT_RE.search(text) and "internet" not in (m.get("needs") or []):
                 rep.error("needs", "%s imports noknok_feeds: the manifest must say "
                                    '"needs": ["internet"]' % name)
+    if texts:
+        check_script_addresses(m, texts, rep)
     if m.get("image"):
         name, data = image_for(m)
         check_image(name, data, rep)

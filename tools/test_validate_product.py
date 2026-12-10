@@ -161,6 +161,46 @@ class ValidatorTest(unittest.TestCase):
         rep = self.folder(manifest=m)
         self.assertFalse(any("veml7700" in x for _, x in rep.warnings), rep.warnings)
 
+    # --- DEV-360: optional modules, fixed addresses ---------------------------------------
+    PIR = {"type": "soldered_pir", "count": 1, "thirdparty": True, "address": "0x30"}
+
+    def test_optional_modules_pass(self):
+        m = self.with_(modules_optional=[{"type": "display", "count": 1}, self.PIR],
+                       module_firmware={"led_button": {"min": "2.1.0"}, "display": {"min": "0.7.0"}})
+        rep = self.folder(manifest=m, script=GOOD_SCRIPT + "PIR = 0x30\n")
+        self.assertEqual(rep.errors, [])
+
+    def test_optional_usb_module_does_not_require_usb_host(self):
+        m = self.with_(modules_optional=self.USB)
+        self.assertEqual(vp.effective_requires(m), set())
+
+    def test_module_required_and_optional_fails(self):
+        m = self.with_(modules_optional=[{"type": "led_button", "count": 1}])
+        self.assertFails(self.folder(manifest=m), "modules", "choose one")
+
+    def test_address_the_script_does_not_use_fails(self):
+        m = self.with_(modules_optional=[self.PIR])
+        self.assertFails(self.folder(manifest=m), "modules", "never uses 0x30")
+
+    def test_address_of_a_board_with_an_id_is_not_needed_in_the_script(self):
+        m = self.with_(modules_optional=[{"type": "msa311", "count": 1, "thirdparty": True,
+                                          "address": "0x62"}])
+        self.assertEqual(self.folder(manifest=m).errors, [])
+
+    def test_address_the_board_cannot_have_fails(self):
+        m = self.with_(modules_optional=[dict(self.PIR, address="0x62")])
+        self.assertFails(self.folder(manifest=m, script=GOOD_SCRIPT + "PIR = 0x62\n"),
+                         "modules", "cannot have address 0x62")
+
+    def test_address_with_count_2_fails(self):
+        m = self.with_(modules_optional=[dict(self.PIR, count=2)])
+        self.assertFails(self.folder(manifest=m, script=GOOD_SCRIPT + "PIR = 0x30\n"),
+                         "modules", "count must be 1")
+
+    def test_noknok_module_with_address_fails(self):
+        m = self.with_(modules_optional=[{"type": "knob", "count": 1, "address": "0x30"}])
+        self.assertFails(self.folder(manifest=m), "manifest", "not allowed")
+
     def test_script_missing(self):
         self.assertFails(self.folder(script=None), "script", "missing")
 

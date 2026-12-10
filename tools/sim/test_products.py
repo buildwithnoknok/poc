@@ -278,36 +278,140 @@ def test_plant():
     check(any(x == (0, 255, 0) or (x[1] > 0 and x[0] == 0 and x[2] == 0) for (t, x) in sim.where("btn0.color")), "green LED when happy")
 
 
+class GuardSim(Sim):
+    """Desk Guard with the given boards; pir_at = the bus of the PIR (it has no ID)."""
+    def __init__(self, boards="pir bump light temp", display=True, pir_at="A", **settings):
+        self.pir, self.acc, self.lux, self.tmp = Obj(), Obj(), Obj(), Obj()
+        self.pir.motion, self.acc.acceleration = False, (0.0, 0.0, 9.8)
+        self.lux.lux, self.tmp.temperature = 100.0, 21.5
+        have = {"msa311": ("bump", self.acc), "veml7700": ("light", self.lux), "tmp102": ("temp", self.tmp)}
+        Sim.__init__(self, buttons=1, buzzer=True, display=display,
+                     thirdparty={t: [o] for t, (n, o) in have.items() if n in boards.split()},
+                     unknown={(pir_at, 0x30): self.pir} if "pir" in boards.split() else None)
+        self.settings.v.update(dict(dict(exit_s=3, entry_s=4, alarm_s=6), **settings))
+        self.states = []
+
+    def put(self, t, obj, name, value):
+        self.at(t, lambda: setattr(obj, name, value))
+
+    def peek(self, t, *names):
+        """Remember what the app would show at time t."""
+        self.at(t, lambda: self.states.append(tuple(self.settings.infos[n]() for n in names)))
+
+    def go(self, seconds):
+        self.run(script("desk_guard.py"), seconds=seconds)
+        if self.now < seconds:
+            check(False, "desk_guard stopped by itself at %.1f s" % self.now)
+        return self
+
+    def sirens(self, **kw):
+        return [t for t, d in self.where("buzz", **kw) if d[1] == 300 and d[0] in (900, 1400)]
+
+
 def test_guard():
     print("desk_guard")
-    pir, acc = Obj(), Obj()
-    pir.motion, acc.acceleration = False, (0.0, 0.0, 9.8)
-    sim = Sim(buttons=1, buzzer=True, thirdparty={"soldered_pir": [pir], "msa311": [acc]})
-    sim.settings.v.update(exit_s=3, entry_s=4, alarm_s=6, bump_limit=1.0)
-    sim.tap(0, t=1)                                          # arm
-    sim.at(10, lambda: setattr(acc, "acceleration", (0.0, 0.1, 9.85)))    # tiny drift: ignored
-    sim.at(12, lambda: setattr(acc, "acceleration", (1.5, 0.0, 9.8)))     # bump
-    sim.tap(0, t=14)                                         # disarm during entry
-    sim.tap(0, t=20)                                         # arm again
-    sim.at(30, lambda: setattr(pir, "motion", True))         # motion -> entry -> alarm
-    sim.at(31, lambda: setattr(pir, "motion", False))
-    sim.run(script("desk_guard.py"), seconds=50)
-    st = sim.settings.infos["state"]()
-    trig = sim.settings.infos["triggers"]()
-    check(trig == 2, "two triggers (bump, motion); got %s" % trig)
-    check(sim.settings.infos["last_trigger"]() == "motion", "last trigger = motion")
-    sirens = [d for (t, d) in sim.where("buzz") if d[0] in (900, 1400)]
-    check(len(sirens) > 5, "siren played after the entry delay (%d notes)" % len(sirens))
-    check(not any(900 <= d[0] <= 1400 and t < 14 and d[1] == 300 for (t, d) in sim.where("buzz")), "no siren when disarmed in time")
-    check(st in ("Armed", "ALARM", "Entry"), "state afterwards: %s" % st)
-    # sensors switched off
-    sim = Sim(buttons=1, buzzer=True, thirdparty={"soldered_pir": [pir], "msa311": [acc]})
-    pir.motion, acc.acceleration = False, (0.0, 0.0, 9.8)
-    sim.settings.v.update(exit_s=1, pir_on=False, bump_on=False)
-    sim.tap(0, t=1)
-    sim.at(6, lambda: setattr(pir, "motion", True))
-    sim.run(script("desk_guard.py"), seconds=20)
-    check(sim.settings.infos["triggers"]() == 0, "sensors off = no trigger")
+    import itertools
+    # 1. any combination of boards starts; it arms only with an alarm sensor (criteria 1, 2)
+    bad = []
+    for n in range(5):
+        for combo in itertools.combinations(("pir", "bump", "light", "temp"), n):
+            for disp in (False, True):
+                g = GuardSim(" ".join(combo), display=disp)
+                g.tap(0, t=1)
+                g.peek(8, "state", "problem")
+                g.go(10)
+                want = "Armed" if set(combo) - {"temp"} else "Disarmed"
+                if g.states[0][0] != want or (want == "Armed") != (g.states[0][1] == "None"):
+                    bad.append((combo, disp, g.states[0]))
+    check(not bad, "32 board combinations start, arm only with an alarm sensor %s" % bad)
+    g = GuardSim("temp")
+    g.tap(0, t=1); g.peek(5, "state", "problem"); g.go(6)
+    check(g.states == [("Disarmed", "No alarm sensor connected")], "no sensor: reason in the app %s" % g.states)
+    check(len(g.where("tune", since=0.9)) == 1 and g.where("tune", since=0.9)[0][1] == 4, "no sensor: error sound")
+    g = GuardSim(pir_on=False, bump_on=False, light_on=False)
+    g.tap(0, t=1); g.peek(5, "state", "problem"); g.go(6)
+    check(g.states == [("Disarmed", "All alarm sensors are switched off")], "all off: refuses %s" % g.states)
+
+    # 2. every trigger, and its switch (criterion 3)
+    for what, obj, name, val, key in (("Movement", "pir", "motion", True, "pir_on"),
+                                      ("Bump", "acc", "acceleration", (1.5, 0.0, 9.8), "bump_on"),
+                                      ("Light", "lux", "lux", 400.0, "light_on"),
+                                      ("Light", "lux", "lux", 5.0, "light_on")):
+        g = GuardSim()
+        g.tap(0, t=1); g.put(15, getattr(g, obj), name, val); g.peek(16.5, "state", "last_trigger"); g.go(18)
+        check(g.states == [("Entry", what)], "%s %s starts the entry delay %s" % (what, val, g.states))
+        g = GuardSim(**{key: False})
+        g.tap(0, t=1); g.put(15, getattr(g, obj), name, val); g.peek(29, "state"); g.go(30)
+        check(g.states == [("Armed",)], "%s switched off: no trigger %s" % (what, g.states))
+
+    # 3. no false alarms: daylight, tiny drift, one odd light reading, temperature (criteria 3, 4)
+    g = GuardSim()
+    g.tap(0, t=1)
+    for i in range(600):                                        # 10 min: the light goes 100 -> 1600 lx
+        g.put(10 + i, g.lux, "lux", 100.0 * 2 ** (i / 150))
+    g.put(20, g.acc, "acceleration", (0.0, 0.1, 9.85))
+    g.put(30, g.tmp, "temperature", 45.0)
+    g.peek(609, "state", "temperature"); g.go(610)
+    check(g.states == [("Armed", 45.0)], "dawn, drift and heat: still armed %s" % g.states)
+    g = GuardSim("light")
+    g.tap(0, t=1); g.put(15.0, g.lux, "lux", 900.0); g.put(15.2, g.lux, "lux", 100.0)
+    g.peek(19, "state"); g.go(20)
+    check(g.states == [("Armed",)], "one odd light reading is ignored %s" % g.states)
+
+    # 4. the PIR still reports after you left; somebody who stays is noticed (criterion 6)
+    g = GuardSim()
+    g.put(1, g.pir, "motion", True); g.tap(0, t=1); g.put(8, g.pir, "motion", False)
+    g.peek(19, "state"); g.go(20)
+    check(g.states == [("Armed",)], "PIR busy 4 s after arming: no false alarm %s" % g.states)
+    g = GuardSim(alarm_s=5)
+    g.put(1, g.pir, "motion", True); g.tap(0, t=1)
+    g.peek(30, "state"); g.peek(62, "state"); g.go(63)
+    check(g.states == [("Armed",), ("Entry",)], "PIR never quiet: warm-up ignored, then noticed %s" % g.states)
+
+    # 5. only sirens count (criterion 7)
+    g = GuardSim()
+    g.tap(0, t=1); g.put(15, g.acc, "acceleration", (1.5, 0.0, 9.8)); g.put(15.3, g.acc, "acceleration", (0.0, 0.0, 9.8))
+    g.tap(0, t=17); g.peek(18, "state", "triggers")             # disarmed in time
+    g.tap(0, t=20); g.put(35, g.pir, "motion", True); g.put(36, g.pir, "motion", False)
+    g.peek(41, "state", "triggers"); g.peek(48, "state", "triggers"); g.go(50)
+    check(g.states == [("Disarmed", 0), ("ALARM", 1), ("Armed", 1)], "count goes up with the siren only %s" % g.states)
+    check(not g.sirens(until=38) and len(g.sirens()) > 5, "siren after the entry delay, not before")
+
+    # 6. a sensor stops answering while armed: warned, named, the others guard, it recovers (criterion 5)
+    for name, obj, attr, ok in (("PIR", "pir", "motion", False), ("Bump", "acc", "acceleration", (0, 0, 9.8)),
+                                ("Light", "lux", "lux", 100.0), ("Temp", "tmp", "temperature", 21.0)):
+        g = GuardSim()
+        g.tap(0, t=1); g.put(15, getattr(g, obj), attr, None)
+        g.peek(25, "state", "problem"); g.at(25, lambda g=g: g.states.append(g.display.shown["low"]))
+        g.put(40, getattr(g, obj), attr, ok); g.peek(50, "state", "problem")
+        other = (g.acc, "acceleration", (3.0, 0, 9.8)) if name != "Bump" else (g.pir, "motion", True)
+        g.put(60, *other); g.peek(61, "state"); g.go(62)
+        check(g.states == [("Armed", name + " not answering"), "Check: " + name, ("Armed", "None"), ("Entry",)],
+              "%s fault: named, recovers, the others guard %s" % (name, g.states))
+        check(len([1 for t, d in g.where("buzz", since=15, until=40) if d[0] == 300]) == 2, "%s fault: two low beeps" % name)
+    g = GuardSim()
+    g.tap(0, t=1); g.put(15, g.pir, "motion", None); g.put(30, g.lux, "lux", 900.0); g.peek(32, "last_trigger"); g.go(33)
+    check(g.states == [("Light",)], "light still guards during a PIR fault %s" % g.states)
+    g = GuardSim()
+    for t in range(10, 60, 4):                                  # single misses are normal
+        g.put(t, g.pir, "motion", None); g.put(t + 1, g.pir, "motion", False)
+    g.tap(0, t=1); g.peek(59, "state", "problem"); g.go(60)
+    check(g.states == [("Armed", "None")], "short I2C misses are no fault %s" % g.states)
+
+    # 7. the PIR on either bus (criterion 8)
+    for bus in "AB":
+        g = GuardSim("pir", pir_at=bus)
+        g.peek(1, "sensors"); g.go(2)
+        check(g.states == [("PIR",)], "PIR found on bus %s" % bus)
+
+    # 8. the Display (criterion 9)
+    g = GuardSim()
+    snap = []
+    for t in (0.5, 2.5, 10, 16, 21):
+        g.at(t, lambda: snap.append(tuple(g.display.shown.get(r) for r in ("title", "big", "low"))))
+    g.tap(0, t=1); g.put(15, g.pir, "motion", True); g.go(22)
+    check(snap == [("Disarmed", "21.5 C", "Press to arm"), ("Leave now", "2", "Arming"), ("Armed", "21.5 C", ""),
+                   ("Press to disarm", "4", "Movement"), ("Press to stop", "ALARM", "Movement")], "Display: %s" % snap)
 
 
 def test_metronome():

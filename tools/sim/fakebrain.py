@@ -17,7 +17,9 @@ test_fakebrain_api.py checks that every fake method exists in noknok.py with mat
 """
 import os, sys, types, ast, gc, calendar, time as _realtime, runpy
 
-__version__ = "1.2.1"   # 1.2.1 (DEV-339): follows noknok.py 1.41 - no Clock / c.clock when the brain has none
+__version__ = "1.3.0"   # 1.3.0 (DEV-360): every third-party type has its (maybe empty) list, like the real
+                        # attach(); boards without an ID (Sim(unknown=...)) and tp.assign()
+                        # 1.2.1 (DEV-339): follows noknok.py 1.41 - no Clock / c.clock when the brain has none
                         # 1.2.0 (DEV-297): noknok LEDs 8x (Sim(leds=True)), LEDs 16x status() with the
                         # real dict, time.localtime/mktime in UTC like CircuitPython
                         # 1.1.0 (DEV-297): real noknok.Clock as c.clock, constants from noknok.py,
@@ -340,6 +342,31 @@ class FakeSettings:
             self.cb(dict(kw))
 
 
+# The types of noknok_thirdparty.REGISTRY: attach() gives the Conductor a list for each.
+THIRDPARTY_TYPES = ("veml7700", "tmp102", "ads1115", "lsm6dsox", "msa311", "ssd1306", "soldered_pir")
+
+
+def fake_attach(c, *a, **k):
+    """tp.attach(): lists per type, plus the boards nobody can identify (Sim(unknown=...))."""
+    s = FakeConductor.sim
+    for t in THIRDPARTY_TYPES:
+        setattr(c, t, list(s.thirdparty.get(t, [])))
+    c.thirdparty = [m for t in THIRDPARTY_TYPES for m in getattr(c, t)]
+    c.unknown_devices = [_Status(i2c_bus=b, address=addr) for (b, addr) in s.unknown]
+    return c.thirdparty
+
+
+def fake_assign(c, type_name, bus_name, address, *a, **k):
+    """tp.assign(): the board at (bus, address), or None when nothing answers there."""
+    m = FakeConductor.sim.unknown.get((bus_name, address))
+    if m is None:
+        return None
+    c.unknown_devices = [u for u in c.unknown_devices if (u.i2c_bus, u.address) != (bus_name, address)]
+    getattr(c, type_name).append(m)
+    c.thirdparty.append(m)
+    return m
+
+
 class FakeConductor:
     sim = None
 
@@ -389,7 +416,7 @@ def shared_clock():
 
 class Sim:
     def __init__(self, buttons=0, knob=False, display=False, buzzer=False, leds16=False, leds=False,
-                 thirdparty=None, epoch0=None):
+                 thirdparty=None, epoch0=None, unknown=None):
         self.epoch0 = epoch0      # wall clock (UTC epoch) at sim time 0; None = leave time.time alone
         self.now = 0.0
         self.log = []
@@ -403,6 +430,7 @@ class Sim:
         self.settings = FakeSettings()
         self.clock = RealClock() if RealClock else None   # c.clock: real zone + summer-time code
         self.thirdparty = thirdparty or {}
+        self.unknown = unknown or {}      # {(bus, address): object}: boards without an ID (the PIR)
         self.end = 0
 
     # -- scenario helpers
@@ -462,8 +490,8 @@ class Sim:
             fake.Clock = RealClock
             fake.clock = shared_clock
         tp = types.ModuleType("noknok_thirdparty")
-        tp.attach = lambda c, *a, **k: None
-        tp.assign = lambda *a, **k: None
+        tp.attach = fake_attach
+        tp.assign = fake_assign
         saved = {k: sys.modules.get(k) for k in ("noknok", "noknok_thirdparty")}
         sys.modules["noknok"], sys.modules["noknok_thirdparty"] = fake, tp
         real = (_realtime.monotonic, _realtime.sleep, _realtime.time, _realtime.localtime, _realtime.mktime)
