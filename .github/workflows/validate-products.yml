@@ -8,6 +8,8 @@
 # from brain-Pico main: a golden check that the fake brain matches noknok.py, then the logic test
 # of every catalog product (a product without a test_* function fails). Daily as well, because
 # a noknok.py change in brain-Pico can break the fake without any poc commit.
+# DEV-369: every product's `power` block must match Ecosystem power_block.py --check (a modules
+# change without regenerating the block fails), using modules.json from Ecosystem main.
 name: validate-products
 
 on:
@@ -34,6 +36,8 @@ jobs:
           sparse-checkout: |
             software/product-manifest.schema.json
             software/thirdparty-boards.json
+            software/modules.json
+            software/tools/power_block.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -51,6 +55,10 @@ jobs:
           python -I tools/build_product_mpy.py --check --mpy-cross /tmp/mpy-cross scripts/src/smart_alarm_maxi.py smart_alarm_core
       - name: Check every product in the catalog
         run: python -I tools/validate_product.py --all --schema _ecosystem/software/product-manifest.schema.json
+      - name: Power blocks are up to date (DEV-369)
+        # A change to modules_required / modules_optional without regenerating `power` fails here.
+        # Fix: python <Ecosystem>/software/tools/power_block.py --write manifests/<product>.json
+        run: python -I _ecosystem/software/tools/power_block.py --check $(ls manifests/*.json | grep -v '/catalog\.json$')
       - uses: actions/checkout@v4
         with:
           repository: buildwithnoknok/brain-Pico

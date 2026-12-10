@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## CI (validate-products) - 2026-12-10
+
+- DEV-369 - the `validate-products` check now also runs Ecosystem `software/tools/power_block.py --check` on every product manifest: changing `modules_required` / `modules_optional` without regenerating the `power` block fails the check. Fix with `power_block.py --write manifests/<product>.json` and bump the product version. Breaking: no.
+
 ## desk-guard 2.0.3 - 2026-12-10
 
 - DEV-360 - a new setup works again: the 2.0.0 to 2.0.2 manifest had grown to 6.2 KB and the brain ran out of memory while reading it during setup, so it went back to its setup hotspot. The manifest is compact now (4.2 KB, shorter texts, same settings); the script stays 2.0.1. `tools/validate_product.py` refuses a manifest over 5500 bytes. Breaking: no.
