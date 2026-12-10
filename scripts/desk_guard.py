@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# desk_guard.py - noknok Desk Guard  v2.0.0
+# desk_guard.py - noknok Desk Guard  v2.0.1
 #
 # A little alarm for your desk, your bag or your room. It needs a noknok Buzzer and a noknok
 # LED Button. Everything else is optional: use what you have, it guards with what it finds.
@@ -384,15 +384,17 @@ def alarm():
     limit = number("alarm_s", 5, 120, 20)
     k = 0
     while time.monotonic() - t0 < limit:
-        beep(900 if k % 2 == 0 else 1400, 300)
-        lamp(*((255, 0, 0) if k % 2 == 0 else (0, 0, 255)))
-        k += 1
-        for _ in range(6):
-            if pressed():
-                buzzer.stop()
-                return DISARMED
-            poll_all()
-            c.sleep(0.05)
+        if time.monotonic() - t0 >= k * 0.35:
+            # Longer than the step: the next tone replaces this one, so a slow loop
+            # (sensors, app) leaves no gap in the siren.
+            beep(900 if k % 2 == 0 else 1400, 800)
+            lamp(*((255, 0, 0) if k % 2 == 0 else (0, 0, 255)))
+            k += 1
+        if pressed():
+            buzzer.stop()
+            return DISARMED
+        poll_all()
+        c.sleep(0.05)
     buzzer.stop()
     return ARMED
 

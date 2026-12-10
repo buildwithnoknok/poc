@@ -305,7 +305,7 @@ class GuardSim(Sim):
         return self
 
     def sirens(self, **kw):
-        return [t for t, d in self.where("buzz", **kw) if d[1] == 300 and d[0] in (900, 1400)]
+        return [t for t, d in self.where("buzz", **kw) if d[1] == 800 and d[0] in (900, 1400)]
 
 
 def test_guard():
@@ -376,6 +376,8 @@ def test_guard():
     g.peek(41, "state", "triggers"); g.peek(48, "state", "triggers"); g.go(50)
     check(g.states == [("Disarmed", 0), ("ALARM", 1), ("Armed", 1)], "count goes up with the siren only %s" % g.states)
     check(not g.sirens(until=38) and len(g.sirens()) > 5, "siren after the entry delay, not before")
+    s = g.sirens()
+    check(max(b - a for a, b in zip(s, s[1:])) < 0.6, "siren: each tone starts before the last one ends")
 
     # 6. a sensor stops answering while armed: warned, named, the others guard, it recovers (criterion 5)
     for name, obj, attr, ok in (("PIR", "pir", "motion", False), ("Bump", "acc", "acceleration", (0, 0, 9.8)),

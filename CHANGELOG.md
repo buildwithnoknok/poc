@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## desk-guard 2.0.1 - 2026-12-10
+
+- DEV-360 - the siren no longer has gaps between its two tones: each tone now lasts until the next one replaces it. Reading the sensors and answering the app made the loop slower than the 300 ms tone. Breaking: no.
+
 ## desk-guard 2.0.0 - 2026-12-10
 
 - DEV-360 - Desk Guard guards with the sensors you have. It needs a Buzzer and an LED Button; the PIR, the MSA311 accelerometer, the VEML7700 light sensor (new), the TMP102 temperature sensor (new) and a noknok Display (new) are optional, in any combination. Before, it stopped after three tries when the PIR or the MSA311 was missing, or when the PIR was on bus B. New: a sudden light change starts the alarm (`light_on`, `light_change`; slow daylight does not), the temperature is shown and never alarms, the Display shows state, countdown, trigger and faults, the app shows the sensors found and any problem. Fixed: a sensor that stops answering while armed is reported (two low beeps every minute, amber glow, name in the app) and the others keep guarding; the PIR must go quiet after arming, so leaving the room is no false alarm; it refuses to arm without a working alarm sensor; "Alarms since power-on" counts sirens only; the PIR is found on either bus; the assembly guide says how to split the boards over the buses. Logic tests rewritten (all board combinations, every trigger, faults). Breaking: no (existing settings are kept).
