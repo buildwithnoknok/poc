@@ -1,7 +1,7 @@
 {
 "id":"smart-alarm-maxi-v1",
 "name":"Smart Alarm Maxi",
-"version":"1.0.5",
+"version": "1.0.6",
 "author":"buildwithnoknok",
 "requires":["usb_host","files"],
 "price":0.0,
@@ -60,5 +60,6 @@
 {"id":"rotation","type":"select","label":"Display direction","default":"0","group":"Display","options":[{"value":"0","label":"0° (landscape)"},{"value":"90","label":"90° (portrait)"},{"value":"180","label":"180° (landscape, upside down)"},{"value":"270","label":"270° (portrait, upside down)"}],"help":"Match how the display sits in your housing."},
 {"id":"timezone","type":"select","label":"Time zone","default":"cet","group":"Clock","options":[{"value":"utc","label":"UTC"},{"value":"uk","label":"UK, Ireland, Portugal"},{"value":"cet","label":"Central Europe (CH, DE, FR, IT, ES ...)"},{"value":"eet","label":"Eastern Europe (FI, GR, RO ...)"},{"value":"us_e","label":"US Eastern"},{"value":"us_c","label":"US Central"},{"value":"us_m","label":"US Mountain"},{"value":"us_p","label":"US Pacific"},{"value":"jp","label":"Japan, Korea"}],"help":"Summer time is switched automatically."},
 {"id":"clock","type":"info","label":"Lamp clock","group":"Clock","help":"The time the lamp shows. Needs WiFi at power-on."}
-]
+],
+    "power": {"min_v": 4.75, "typ_a": 0.51, "peak_a": 1.19, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

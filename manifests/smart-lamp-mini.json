@@ -1,7 +1,7 @@
 {
   "id": "smart-lamp-mini-v1",
   "name": "Smart Lamp Mini",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -53,5 +53,6 @@
     { "id": "color",      "type": "color",  "label": "Lamp colour", "default": "#FFAF5F", "help": "Holding the button steps through 12 preset colours; pick any colour here." },
     { "id": "mode",       "type": "select", "label": "Mode",        "default": "light", "options": [{"value": "light", "label": "Light"}, {"value": "sundown", "label": "Sundown"}], "help": "Sundown: the lamp fades to off. Double-click the button to switch." },
     { "id": "sundown_minutes", "type": "slider", "label": "Sundown fade", "min": 5, "max": 60, "step": 5, "unit": "min", "default": 30 }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.22, "peak_a": 0.8, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

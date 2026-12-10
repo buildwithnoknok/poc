@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## all product manifests (power blocks) - 2026-12-10
+
+- DEV-216 - Every product manifest now carries a generated `power` block (Ecosystem schema 1.1.0, module registry 2.2.0, `software/tools/power_block.py --write`): which charger the app should recommend. Products with a USB LEDs module (Smart Lamp, Smart Lamp Mini, Smart Lamp Maxi, Smart Alarm Maxi, Multicolor Lamp 16x, Breathing Guide) recommend 5 V / 2 A with USB-PD recommended; Whack-a-Mole (10 buttons) 5 V / 1.5 A; all others 5 V / 1 A. All values are estimates for now (`estimate: true`) until the module currents are measured. Each manifest gets a patch version bump: breathing-guide 1.0.1, bus-stop-board 1.1.1, button-light 1.0.2, desk-guard 1.0.1, dice-roller 1.0.1, focus-timer 1.0.1, light-meter 1.0.1, metronome 1.0.1, morse-tapper 1.0.1, multi-file-test 1.0.1, multicolor-lamp-16x 1.0.1, plant-climate-monitor 1.0.1, power-price-board 1.0.1, puzzle-box 1.0.1, quiz-buzzers 1.0.1, reaction-duel 1.0.1, smart-alarm-maxi 1.0.6, smart-lamp-maxi 1.1.3, smart-lamp-mini 1.4.1, smart-lamp 2.0.1, spirit-level 1.0.1, stopwatch 1.0.1, weather-board 1.0.1, whack-a-mole 1.0.1. Scripts unchanged. Breaking: no (the brain ignores the block).
+
 ## tools (dev_install) - 2026-12-10
 
 - DEV-271 - `tools/dev_install.py` gives one plain line instead of a Python traceback when the brain cannot be reached ("Cannot reach a brain at <ip> (<reason>). Check the IP or name and that this computer is on the same WiFi as the brain.", exit 1), when something else answers (a router page: "not like a noknok brain"; an HTTP error), and when the manifest file or URL cannot be read (exit 2). New offline self-test `tools/test_dev_install.py`, run in CI. Breaking: no.

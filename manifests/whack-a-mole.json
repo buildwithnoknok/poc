@@ -1,7 +1,7 @@
 {
   "id": "whack-a-mole-v1",
   "name": "Whack-a-Mole",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -42,5 +42,6 @@
 
   "roles": [],
 
-  "config_schema": []
+  "config_schema": [],
+  "power": {"min_v": 4.75, "typ_a": 0.27, "peak_a": 0.86, "supply": {"v": 5, "a": 1.5, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

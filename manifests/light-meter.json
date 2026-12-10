@@ -1,7 +1,7 @@
 {
   "id": "light-meter-v1",
   "name": "Light Meter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -170,5 +170,6 @@
       "label": "Exposure value (ISO 100)",
       "decimals": 1
     }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.46, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: veml7700 (counted as 0 mA)"}
 }

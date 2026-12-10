@@ -1,7 +1,7 @@
 {
   "id": "desk-guard-v1",
   "name": "Desk Guard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -155,5 +155,6 @@
       "type": "info",
       "label": "Last trigger"
     }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.08, "peak_a": 0.4, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: msa311, soldered_pir (counted as 0 mA)"}
 }

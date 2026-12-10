@@ -1,7 +1,7 @@
 {
   "id": "multi-file-test-v1",
   "name": "Multi-file Test",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -43,5 +43,6 @@
   ],
 
   "3d_files": [],
-  "roles": []
+  "roles": [],
+  "power": {"min_v": 4.75, "typ_a": 0.07, "peak_a": 0.3, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

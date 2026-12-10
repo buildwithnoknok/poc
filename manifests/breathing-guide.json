@@ -1,7 +1,7 @@
 {
   "id": "breathing-guide-v1",
   "name": "Breathing Guide",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 3 (USB-C + I2C)",
@@ -118,5 +118,6 @@
       "label": "Soft chime at start and end",
       "default": false
     }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.42, "peak_a": 0.99, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

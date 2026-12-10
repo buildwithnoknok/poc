@@ -1,7 +1,7 @@
 {
   "id": "spirit-level-v1",
   "name": "Spirit Level",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -112,5 +112,6 @@
       "unit": "°",
       "decimals": 1
     }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.14, "peak_a": 0.45, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: msa311 (counted as 0 mA)"}
 }

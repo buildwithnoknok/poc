@@ -1,7 +1,7 @@
 {
   "id": "multicolor-lamp-16x-v1",
   "name": "Multicolor Lamp 16x",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "requires": ["usb_host"],
   "price": 0.0,
@@ -59,5 +59,6 @@
     { "id": "temperature", "type": "info",  "label": "Temperature", "unit": "°C", "decimals": 1, "group": "Status",
       "help": "Chip temperature of the LED ring. It dims itself from 55 °C." },
     { "id": "light",       "type": "info",  "label": "Light",       "group": "Status" }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.4, "peak_a": 0.88, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

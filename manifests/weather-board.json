@@ -1,7 +1,7 @@
 {
   "id": "weather-board-v1",
   "name": "Weather Board",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "buildwithnoknok",
   "needs": ["internet"],
   "price": 0.0,
@@ -106,5 +106,6 @@
       "type": "info",
       "label": "Data source"
     }
-  ]
+  ],
+  "power": {"min_v": 4.75, "typ_a": 0.14, "peak_a": 0.45, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }
