@@ -56,6 +56,8 @@ RAW_MAIN = "https://raw.githubusercontent.com/buildwithnoknok/poc/main/"
 
 SCRIPT_WARN_BYTES = 30 * 1024
 SCRIPT_MAX_BYTES = 45 * 1024
+# DEV-360: at setup the brain parses the manifest next to the TLS buffers: 6.2 KB = MemoryError.
+MANIFEST_MAX_BYTES = 5500
 IMAGE_MAX_BYTES = 60 * 1024
 IMAGE_SIZE = (640, 640)
 
@@ -592,6 +594,7 @@ def validate_repo_product(root, entry, schema, seen_ids):
     if raw is None:
         rep.error("catalog", "%s does not exist" % url[len(RAW_MAIN):])
         return rep
+    check_manifest_size(raw, rep)
     try:
         m = json.loads(raw)
     except ValueError as e:
@@ -623,12 +626,21 @@ def validate_repo_product(root, entry, schema, seen_ids):
     return rep
 
 
+def check_manifest_size(raw, rep):
+    size = len(raw.encode("utf-8"))
+    if size > MANIFEST_MAX_BYTES:
+        rep.error("size", "the manifest is %d bytes, more than %d: the brain runs out of memory "
+                  "during setup. Put one entry per line without indentation and shorten the texts"
+                  % (size, MANIFEST_MAX_BYTES))
+
+
 def validate_folder(folder, schema):
     rep = Report(os.path.basename(os.path.normpath(folder)))
     raw = _read(os.path.join(folder, "manifest.json"))
     if raw is None:
         rep.error("manifest", "manifest.json is missing")
         return rep
+    check_manifest_size(raw, rep)
     try:
         m = json.loads(raw)
     except ValueError as e:

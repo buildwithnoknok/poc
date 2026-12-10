@@ -1,227 +1,65 @@
 {
-  "id": "desk-guard-v1",
-  "name": "Desk Guard",
-  "version": "2.0.2",
-  "author": "buildwithnoknok",
-  "price": 0.0,
-  "setup_pattern": "Setup 1 (I2C only)",
-  "description": "A little alarm for your desk, bag or room. Arm it with the LED Button and leave during the exit delay; a trigger starts an entry delay, then a siren. It guards with the sensors you have: movement in the room (PIR), a bump on the desk (accelerometer) or a sudden light change (light sensor). A temperature sensor and a noknok Display are nice extras. The sensors are third-party boards (Soldered PIR easyC, MSA311, Adafruit VEML7700, SparkFun TMP102): you need at least one of the first three to arm it. A toy for peace of mind, not a security system.",
-  "modules_required": [
-    {
-      "type": "buzzer",
-      "count": 1
-    },
-    {
-      "type": "led_button",
-      "count": 1
-    }
-  ],
-  "modules_optional": [
-    {
-      "type": "soldered_pir",
-      "count": 1,
-      "thirdparty": true,
-      "address": "0x30"
-    },
-    {
-      "type": "msa311",
-      "count": 1,
-      "thirdparty": true,
-      "address": "0x62"
-    },
-    {
-      "type": "veml7700",
-      "count": 1,
-      "thirdparty": true,
-      "address": "0x10"
-    },
-    {
-      "type": "tmp102",
-      "count": 1,
-      "thirdparty": true,
-      "address": "0x48"
-    },
-    {
-      "type": "display",
-      "count": 1
-    }
-  ],
-  "module_firmware": {
-    "buzzer": {
-      "min": "3.3.1"
-    },
-    "led_button": {
-      "min": "2.1.0"
-    },
-    "display": {
-      "min": "0.7.0"
-    }
-  },
-  "files": [
-    {
-      "dest": "product.py",
-      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/desk_guard.py",
-      "version": "2.0.1",
-      "required": true,
-      "size": 14095,
-      "sha256": "6da2f36d49fb60701d7a107986882fcaa26fb610a156249bea71675b6d4cd617"
-    }
-  ],
-  "3d_files": [],
-  "assembly_guide": [
-    "Unplug the PicoHub first: third-party boards are connected with the power off.",
-    "Connect the Buzzer and the LED Button to the PicoHub, and at least one alarm sensor: PIR (movement), MSA311 (bump) or VEML7700 (light).",
-    "All boards work on both buses (ports J3/J4 = bus A, J5/J6 = bus B). If you use the TMP102 together with the VEML7700 and the MSA311, put the TMP102 on one bus and the other two on the other bus.",
-    "Keep the PIR at its default address 0x30. Fix the MSA311 firmly to the desk or bag you want to guard, and let the PIR and the light sensor see the room.",
-    "Plug in the PicoHub and run setup in the noknok app. The settings page lists the sensors it found."
-  ],
-  "controls": [
-    {
-      "control": "LED Button press (disarmed)",
-      "action": "Arm: exit delay with quiet beeps, then armed (faint red glow). Switch lights off before it ends"
-    },
-    {
-      "control": "Error sound and red flashes",
-      "action": "Not armed: no alarm sensor is connected and switched on"
-    },
-    {
-      "control": "LED Button press (any other time)",
-      "action": "Disarm"
-    },
-    {
-      "control": "Movement, bump or light change while armed",
-      "action": "Entry delay: fast beeps and a flashing button - press the button to disarm"
-    },
-    {
-      "control": "Entry delay over",
-      "action": "Siren for a while, then armed again"
-    },
-    {
-      "control": "Two low beeps and an amber glow",
-      "action": "A sensor stopped answering - the app and the Display say which one"
-    },
-    {
-      "control": "Hold the button while plugging in",
-      "action": "Factory reset - keep holding until the LEDs flash / the buzzer confirms (about 8 s)"
-    }
-  ],
-  "roles": [],
-  "config_schema": [
-    {
-      "id": "state",
-      "type": "info",
-      "label": "Guard"
-    },
-    {
-      "id": "problem",
-      "type": "info",
-      "label": "Problem"
-    },
-    {
-      "id": "sensors",
-      "type": "info",
-      "label": "Sensors found"
-    },
-    {
-      "id": "temperature",
-      "type": "info",
-      "label": "Temperature",
-      "unit": "°C",
-      "decimals": 1
-    },
-    {
-      "id": "triggers",
-      "type": "info",
-      "label": "Alarms since power-on"
-    },
-    {
-      "id": "last_trigger",
-      "type": "info",
-      "label": "Last trigger"
-    },
-    {
-      "id": "pir_on",
-      "type": "toggle",
-      "label": "Watch the room (PIR)",
-      "default": true
-    },
-    {
-      "id": "bump_on",
-      "type": "toggle",
-      "label": "Feel bumps (accelerometer)",
-      "default": true
-    },
-    {
-      "id": "bump_limit",
-      "type": "slider",
-      "label": "Bump limit (m/s²)",
-      "min": 0.2,
-      "max": 5.0,
-      "step": 0.1,
-      "default": 1.0,
-      "unit": "m/s²",
-      "help": "1.0 = a knock on the table, 3.0 = a real shove"
-    },
-    {
-      "id": "light_on",
-      "type": "toggle",
-      "label": "Notice light changes (light sensor)",
-      "default": true
-    },
-    {
-      "id": "light_change",
-      "type": "slider",
-      "label": "Light change to notice",
-      "min": 1.5,
-      "max": 5.0,
-      "step": 0.5,
-      "default": 2.0,
-      "unit": "x",
-      "help": "2 = twice as bright or half as bright. Higher if sun and clouds set it off"
-    },
-    {
-      "id": "exit_s",
-      "type": "slider",
-      "label": "Exit delay (s)",
-      "min": 0,
-      "max": 60,
-      "step": 1,
-      "default": 10,
-      "unit": "s",
-      "group": "Timing"
-    },
-    {
-      "id": "entry_s",
-      "type": "slider",
-      "label": "Entry delay (s)",
-      "min": 0,
-      "max": 30,
-      "step": 1,
-      "default": 10,
-      "unit": "s",
-      "group": "Timing"
-    },
-    {
-      "id": "alarm_s",
-      "type": "slider",
-      "label": "Siren (s)",
-      "min": 5,
-      "max": 120,
-      "step": 5,
-      "default": 20,
-      "unit": "s",
-      "group": "Timing"
-    },
-    {
-      "id": "volume",
-      "type": "slider",
-      "label": "Volume",
-      "min": 0,
-      "max": 100,
-      "step": 5,
-      "default": 60,
-      "unit": "%"
-    }
-  ],
-  "power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.55, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: msa311, soldered_pir, tmp102, veml7700 (counted as 0 mA)"}
+"id":"desk-guard-v1",
+"name":"Desk Guard",
+"version":"2.0.3",
+"author":"buildwithnoknok",
+"price":0.0,
+"setup_pattern":"Setup 1 (I2C only)",
+"description":"A little alarm for your desk, bag or room. Arm it with the LED Button and leave; a trigger starts an entry delay, then a siren. It guards with the sensors you have: movement (PIR), a bump (accelerometer) or a sudden light change. You need at least one of these three. Temperature sensor and Display are extras. The sensors are third-party boards. A toy for peace of mind, not a security system.",
+"modules_required":[
+{"type":"buzzer","count":1},
+{"type":"led_button","count":1}
+],
+"modules_optional":[
+{"type":"soldered_pir","count":1,"thirdparty":true,"address":"0x30"},
+{"type":"msa311","count":1,"thirdparty":true,"address":"0x62"},
+{"type":"veml7700","count":1,"thirdparty":true,"address":"0x10"},
+{"type":"tmp102","count":1,"thirdparty":true,"address":"0x48"},
+{"type":"display","count":1}
+],
+"module_firmware":{"buzzer":{"min":"3.3.1"},"led_button":{"min":"2.1.0"},"display":{"min":"0.7.0"}},
+"files":[
+  {
+    "dest": "product.py",
+    "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/desk_guard.py",
+    "version": "2.0.1",
+    "required": true,
+    "size": 14095,
+    "sha256": "6da2f36d49fb60701d7a107986882fcaa26fb610a156249bea71675b6d4cd617"
+  }
+],
+"3d_files":[],
+"assembly_guide":[
+"Unplug the PicoHub first: connect boards only with the power off.",
+"Connect the Buzzer, the LED Button and at least one alarm sensor: PIR, MSA311 (bump) or VEML7700 (light).",
+"Any port works (J3/J4 = bus A, J5/J6 = bus B). With TMP102, VEML7700 and MSA311 together, put the TMP102 on one bus and the other two on the other.",
+"Keep the PIR at address 0x30. Fix the MSA311 firmly to what you guard; let the PIR and the light sensor see the room.",
+"Plug in the PicoHub and run setup in the noknok app."
+],
+"controls":[
+{"control":"LED Button press","action":"Arm (leave during the quiet beeps, lights off first), or disarm"},
+{"control":"Error sound, red flashes","action":"Not armed: no alarm sensor connected and switched on"},
+{"control":"Fast beeps, flashing button","action":"Something was noticed: press to disarm before the siren"},
+{"control":"Two low beeps, amber glow","action":"A sensor stopped answering: see Problem in the app"},
+{"control":"Hold the button while plugging in","action":"Factory reset - keep holding until the LEDs flash / the buzzer confirms (about 8 s)"}
+],
+"roles":[],
+"config_schema":[
+{"id":"state","type":"info","label":"Guard"},
+{"id":"problem","type":"info","label":"Problem"},
+{"id":"sensors","type":"info","label":"Sensors found"},
+{"id":"temperature","type":"info","label":"Temperature","unit":"°C","decimals":1},
+{"id":"triggers","type":"info","label":"Alarms since power-on"},
+{"id":"last_trigger","type":"info","label":"Last trigger"},
+{"id":"pir_on","type":"toggle","label":"Watch the room (PIR)","default":true},
+{"id":"bump_on","type":"toggle","label":"Feel bumps (accelerometer)","default":true},
+{"id":"bump_limit","type":"slider","label":"Bump limit","min":0.2,"max":5.0,"step":0.1,"default":1.0,"unit":"m/s²","help":"1.0 = a knock on the table, 3.0 = a real shove"},
+{"id":"light_on","type":"toggle","label":"Notice light changes (light sensor)","default":true},
+{"id":"light_change","type":"slider","label":"Light change to notice","min":1.5,"max":5.0,"step":0.5,"default":2.0,"unit":"x","help":"2 = twice or half as bright. Higher if clouds set it off"},
+{"id":"exit_s","type":"slider","label":"Exit delay","min":0,"max":60,"step":1,"default":10,"unit":"s","group":"Timing"},
+{"id":"entry_s","type":"slider","label":"Entry delay","min":0,"max":30,"step":1,"default":10,"unit":"s","group":"Timing"},
+{"id":"alarm_s","type":"slider","label":"Siren","min":5,"max":120,"step":5,"default":20,"unit":"s","group":"Timing"},
+{"id":"volume","type":"slider","label":"Volume","min":0,"max":100,"step":5,"default":60,"unit":"%"}
+],
+"power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.55, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: msa311, soldered_pir, tmp102, veml7700 (counted as 0 mA)"}
 }

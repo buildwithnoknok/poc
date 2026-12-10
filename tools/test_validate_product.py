@@ -256,6 +256,10 @@ class ValidatorTest(unittest.TestCase):
         s = GOOD_SCRIPT + "API_KEY = 'sk-12345678'\n"
         self.assertFails(self.folder(script=s), "safety", "password or key")
 
+    def test_manifest_too_big_for_the_brain(self):
+        self.assertFails(self.folder(manifest=dict(GOOD_MANIFEST, description="x" * 5600)),
+                         "size", "during setup")
+
     def test_image_wrong_size(self):
         img = image_bytes()
         # VP8X canvas 320 x 320 instead of 640 x 640.
