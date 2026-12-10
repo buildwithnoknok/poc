@@ -21,8 +21,8 @@ Checks
   manifest   JSON, the open schema (Ecosystem software/product-manifest.schema.json),
              unique id in catalog.json, firmware minimums only for required / optional modules;
              DEV-360: a module type is required or optional, not both; a third-party board's
-             `address` is one the board can have; for a board without an ID (the brain cannot
-             recognise it, product.py names it) product.py must use the same address
+             `address` is one the board can have; for a board without an ID product.py must use
+             the same address (brains before noknok_thirdparty 0.4.0 need product.py to name it)
   script     parses as Python; size (warning > 30 KB, error > 45 KB, RDM-21; shrink it with
              tools/compact_product.py); SPDX header (error for community products)
   safety     no network modules, no file writes, no storage/microcontroller (Store and crash
@@ -252,9 +252,9 @@ def check_addresses(entries, rep):
 
 def check_script_addresses(m, texts, rep):
     """DEV-360: the brain recognises most boards by their ID. One without an ID (registry
-    auto_detect false, e.g. the Soldered PIR) is named by product.py with tp.assign(), and the
-    brain does not read `address` yet, so the two must agree: the manifest's address is a number
-    in the product's code. Skipped without the board registry (see load_schema)."""
+    auto_detect false, e.g. the Soldered PIR) is named from the manifest's `address` (DEV-367,
+    noknok_thirdparty 0.4.0) and, on older brains, by product.py with tp.assign(). So the two
+    must agree: the manifest's address is a number in the product's code. Skipped without the board registry (see load_schema)."""
     want = [r for r in module_entries(m) if _addr(r) is not None
             and ((_boards or {}).get(r.get("type")) or {}).get("auto_detect") is False]
     if not want:
