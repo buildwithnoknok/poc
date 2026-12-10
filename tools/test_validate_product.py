@@ -194,6 +194,24 @@ class ValidatorTest(unittest.TestCase):
         s = GOOD_SCRIPT + "import microcontroller\nmicrocontroller.nvm[0] = 0\n"
         self.assertFails(self.folder(script=s), "safety", "crash counter")
 
+    def test_dynamic_imports_and_code_from_strings(self):
+        # DEV-270: Bob's three bypasses, plus the other spellings of the same thing
+        for line, words in (("m = __import__('socket')", "__import__"),
+                            ("import importlib\nimportlib.import_module('wifi')", "importlib"),
+                            ("exec('import socket')", "exec"),
+                            ("eval('1')", "eval"),
+                            ("compile('x', 'f', 'exec')", "compile"),
+                            ("import builtins\nbuiltins.__import__('ssl')", "builtins"),
+                            ("f = __builtins__", "__builtins__"),
+                            ("from importlib import import_module", "importlib")):
+            with self.subTest(line=line):
+                self.assertFails(self.folder(script=GOOD_SCRIPT + line + "\n"), "safety", words)
+
+    def test_re_compile_is_fine(self):
+        s = GOOD_SCRIPT + "import re\nr = re.compile('a+')\n"
+        rep = self.folder(script=s)
+        self.assertEqual(rep.errors, [])
+
     def test_secret_in_code(self):
         s = GOOD_SCRIPT + "API_KEY = 'sk-12345678'\n"
         self.assertFails(self.folder(script=s), "safety", "password or key")

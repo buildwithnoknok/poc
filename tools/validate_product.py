@@ -24,7 +24,9 @@ Checks
              tools/compact_product.py); SPDX header (error for community products)
   safety     no network modules, no file writes, no storage/microcontroller (Store and crash
              strikes live there, ADR-003), no settings.toml / os.getenv (WiFi password),
-             no hard-coded secrets. wifi / noknok_rpc imports and web addresses = warnings.
+             no hard-coded secrets, no dynamic imports or code from strings (__import__,
+             importlib, builtins, exec, eval, compile; DEV-270).
+             wifi / noknok_rpc imports and web addresses = warnings.
   image      optional; if given: WebP, 640 x 640 px, at most 60 KB
   licence    submission folder: README.md must say the script is MIT and the manifest and
              picture CC BY-SA 4.0 (in the repo the PR template + LICENSE cover it)
@@ -58,7 +60,12 @@ FORBIDDEN_MODULES = {
     "socketpool": "network access", "socket": "network access", "ssl": "network access",
     "adafruit_requests": "network access", "adafruit_httpserver": "network access",
     "storage": "changing the drive", "microcontroller": "the brain's crash counter and Store",
+    # DEV-270: dynamic imports would hide every other import from these checks
+    "importlib": "dynamic import", "builtins": "dynamic import",
 }
+# DEV-270: calls that run code or import modules by name, out of sight of the import checks
+DYNAMIC_CALLS = {"__import__": "imports a module by name", "exec": "runs code from a string",
+                 "eval": "runs code from a string", "compile": "compiles code from a string"}
 REVIEW_MODULES = {"wifi": "WiFi access", "noknok_rpc": "the app channel",
                   "noknok_feeds": "public data from the internet via the brain library (DEV-281)"}
 FORBIDDEN_OS_CALLS = {"remove", "unlink", "rename", "mkdir", "rmdir", "chdir", "getenv", "putenv"}
@@ -324,6 +331,16 @@ def check_script(name, text, community, rep):
                     and f.value.id == "os" and f.attr in FORBIDDEN_OS_CALLS:
                 rep.error("safety", "%s line %s calls os.%s (no file changes or settings reads "
                           "in a product)" % (name, line, f.attr))
+        # DEV-270: __import__ / exec / eval / compile, also as a bare name (m = eval) or an
+        # attribute (x.__import__), and any use of __builtins__. Module methods such as
+        # re.compile are fine (only the attribute __import__ is flagged).
+        if isinstance(node, ast.Name) and (node.id in DYNAMIC_CALLS or node.id == "__builtins__"):
+            what = DYNAMIC_CALLS.get(node.id, "reaches the built-in functions")
+            rep.error("safety", "%s line %s uses %s (it %s, which hides network and file access "
+                      "from these checks)" % (name, line, node.id, what))
+        elif isinstance(node, ast.Attribute) and node.attr in ("__import__", "__builtins__"):
+            rep.error("safety", "%s line %s uses .%s (dynamic imports are not allowed in a "
+                      "product)" % (name, line, node.attr))
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
             s = node.value
             if "settings.toml" in s:

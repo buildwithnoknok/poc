@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools (validator) - 2026-12-10
+
+- DEV-270 - `tools/validate_product.py` no longer lets dynamic imports through: `__import__`, `exec`, `eval`, `compile` (called, or just named), `__builtins__`, and imports of `importlib` / `builtins` are now errors (Bob found `__import__('socket')`, `importlib.import_module('wifi')` and `exec('import socket')` passing with exit 0). Module methods such as `re.compile` stay allowed. No catalog product uses any of these; all 23 still pass. Two new self-tests. Breaking: no (only for a maker script that used them).
+
 ## bus-stop-board 1.1.0 - 2026-12-09
 
 - Readable board (Christopher, bench). Text was drawn at size 12, which the Pico squashes from its 8x16 font (uneven, "skewed" letters), and the rows ran from x=0/y=0 into the Display's rounded corners. Now: the 8x16 font 1:1 (`d.native_text = False`, size 16), everything inside the same 5 px safe area as Smart Alarm Maxi (x 5-155, y 5-75), header + 3 rows, each row split into line / destination / minutes boxes (minutes right-aligned). Destinations are shortened to what a rider recognises in 10 characters ("Bern Wankdorf, Bahnhof" -> "Wankdorf" at a stop in Bern, "Koeniz, Weiermatt" -> "Koeniz", cut at a word). Setting `rows` is now 2-3 (default 3); a saved 4 shows 3. Simulator test rewritten (safe area, one text size, 3 rows, old rows=4). Breaking: no.
