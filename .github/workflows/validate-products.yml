@@ -31,7 +31,9 @@ jobs:
         with:
           repository: buildwithnoknok/Ecosystem
           path: _ecosystem
-          sparse-checkout: software/product-manifest.schema.json
+          sparse-checkout: |
+            software/product-manifest.schema.json
+            software/thirdparty-boards.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
