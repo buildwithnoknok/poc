@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## desk-guard 2.0.2 - 2026-12-10
+
+- DEV-360 - the app shows the guard's state, problem, sensors, temperature and last trigger at the top of the settings page instead of below all settings. Manifest only, the script stays 2.0.1. Breaking: no.
+
 ## desk-guard 2.0.1 - 2026-12-10
 
 - DEV-360 - the siren no longer has gaps between its two tones: each tone now lasts until the next one replaces it. Reading the sensors and answering the app made the loop slower than the 300 ms tone. Breaking: no.
