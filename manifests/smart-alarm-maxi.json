@@ -1,7 +1,7 @@
 {
 "id":"smart-alarm-maxi-v1",
 "name":"Smart Alarm Maxi",
-"version": "1.0.6",
+"version": "1.1.0",
 "author":"buildwithnoknok",
 "requires":["usb_host","files"],
 "price":0.0,
@@ -20,18 +20,18 @@
   {
     "dest": "product.py",
     "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_alarm_maxi.py",
-    "version": "1.0.5",
+    "version": "1.1.0",
     "required": true,
     "size": 340,
-    "sha256": "09efa16cbe3651a990babdcb067a10ccad4ed6801843ac65321ddd0fc8c32b9d"
+    "sha256": "756c9dead900f826e88c2e725b9cf14147a914e48dba37ec49fad33d0dfeb772"
   },
   {
     "dest": "smart_alarm_core.mpy",
     "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_alarm_core.mpy",
-    "version": "1.0.5",
+    "version": "1.1.0",
     "required": true,
-    "size": 15230,
-    "sha256": "f4efbb3c472444a818de3885f192f57e2181758f983ba53121326bae9313a5fa"
+    "size": 15900,
+    "sha256": "92934711335f917dbd1414d3c1cfdb60594ea05a6a63da28bbfad1f7ac97cc2d"
   }
 ],
 "3d_files":[],
@@ -42,7 +42,7 @@
 {"control":"Button hold (1 s)","action":"Lamp on / off"},
 {"control":"Button LED","action":"Dark; shows a new colour for 3 s"},
 {"control":"Knob turn / tap","action":"Brightness or colour; tap switches (back after 5 s)"},
-{"control":"Knob hold (2 s)","action":"Menu: Timer, Alarms, Tone, Sundown, Display, Info, Reset. Button = back"},
+{"control":"Knob hold (2 s)","action":"Menu: Timer, Alarms, Tone, Sundown, Display, Clock, Info, Reset. Button = back"},
 {"control":"While ringing","action":"Press = stop timer / snooze 5 min; hold = stop alarm"},
 {"control":"Hold button at power-up","action":"Factory reset (about 8 s)"}
 ],
@@ -59,7 +59,7 @@
 {"id":"sunrise_minutes","type":"slider","label":"Sunrise","min":5,"max":60,"step":5,"unit":"min","default":15,"group":"Alarms","help":"The lamp brightens like a sunrise before the next alarm."},
 {"id":"rotation","type":"select","label":"Display direction","default":"0","group":"Display","options":[{"value":"0","label":"0° (landscape)"},{"value":"90","label":"90° (portrait)"},{"value":"180","label":"180° (landscape, upside down)"},{"value":"270","label":"270° (portrait, upside down)"}],"help":"Match how the display sits in your housing."},
 {"id":"timezone","type":"select","label":"Time zone","default":"cet","group":"Clock","options":[{"value":"utc","label":"UTC"},{"value":"uk","label":"UK, Ireland, Portugal"},{"value":"cet","label":"Central Europe (CH, DE, FR, IT, ES ...)"},{"value":"eet","label":"Eastern Europe (FI, GR, RO ...)"},{"value":"us_e","label":"US Eastern"},{"value":"us_c","label":"US Central"},{"value":"us_m","label":"US Mountain"},{"value":"us_p","label":"US Pacific"},{"value":"jp","label":"Japan, Korea"}],"help":"Summer time is switched automatically."},
-{"id":"clock","type":"info","label":"Lamp clock","group":"Clock","help":"The time the lamp shows. Needs WiFi at power-on."}
+{"id":"clock","type":"info","label":"Lamp clock","group":"Clock","help":"The time the lamp shows. Needs WiFi at power-on; without WiFi set it by hand (menu Clock, or Set time from this phone). A time set by hand shows in amber until WiFi corrects it."}
 ],
     "power": {"min_v": 4.75, "typ_a": 0.51, "peak_a": 1.19, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

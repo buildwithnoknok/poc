@@ -754,6 +754,7 @@ def alarm_sim(epoch0, **settings):
 
 def test_alarm():
     print("smart_alarm_maxi")
+    COVERED.add("smart_alarm_maxi.py")      # the catalog's product.py is a 1-line stub importing this core
     # 1 Jul 2026 04:59 UTC = 06:59 summer time in "cet": the wake-up light runs, 07:00 rings
     sim = alarm_sim(1782881940, alarm_armed="1", alarm1_time="07:00", sunrise_minutes=15)
     sim.tap(0, t=62)                                      # press while ringing = snooze
@@ -796,6 +797,39 @@ def test_alarm():
     sim = alarm_sim(1796558400, rotation="90")
     sim.run(script("smart_alarm_core.py"), seconds=2)
     check(shown(sim, "clock_h")[-1:] == ["13"] and shown(sim, "clock_m")[-1:] == ["00"], "portrait layout: 13 / 00")
+    # DEV-370: no internet, time set by hand in the menu "Clock" -> amber digits, alarm rings
+    sim = alarm_sim(100, ntp=False, alarm_armed="1", alarm1_time="07:00", sunrise_minutes=15)
+    sim.knob_tap(1.0, hold=2.3)                           # hold 2 s = menu
+    sim.turn(4.0, 6)                                      # Timer -> ... -> Clock
+    sim.knob_tap(5.0)                                     # open "Set time" (12:00, no time yet)
+    sim.turn(6.0, -50)                                    # fast turn: 10-min steps -> 03:40
+    sim.turn(7.0, 2)                                      # slow turn: 1-min steps -> 03:42
+    sim.knob_tap(8.0)                                     # OK
+    sim.run(script("smart_alarm_core.py"), seconds=10)
+    check(seen(sim, "m_value", "Clock") and seen(sim, "m_title", "Set time") and seen(sim, "m_value", "12:00"),
+          "menu Clock opens 'Set time' at 12:00 without a time")
+    check(seen(sim, "m_value", "03:42"), "turn sets 03:42: %s" % shown(sim, "m_value")[-3:])
+    check(shown(sim, "clock")[-1:] == ["03:42"] and sim.clock.source == "manual", "home shows 03:42, source manual")
+    check(sim.display.colors.get("clock") == 0xFFA000, "hand-set time in amber")
+    check(seen(sim, "info", "Time set"), "info line confirms 'Time set'")
+    # app path: clock.set equivalent, then the alarm still rings on a manual time
+    sim = alarm_sim(100, ntp=False, alarm_armed="1", alarm1_time="07:00", sunrise_minutes=1)
+    row = []
+    sim.at(0.5, lambda: sim.clock.set_manual(1796536740))  # 6 Dec 2026 05:59 UTC = 06:59 cet
+    sim.at(1.5, lambda: row.append(sim.settings.infos["clock"]()))
+    sim.run(script("smart_alarm_core.py"), seconds=70)
+    check(seen(sim, "info", "ALARM! snooze"), "alarm rings on a hand-set time")
+    check(row == ["06:59 (set by hand)"], "app info row marks the hand-set time: %s" % row)
+    # with internet time the menu refuses (fallback, never an override) and the digits stay white
+    sim = alarm_sim(1796558400)                           # 13:00 cet, synced
+    sim.knob_tap(1.0, hold=2.3)
+    sim.turn(4.0, 6)
+    sim.knob_tap(5.0)
+    sim.turn(6.0, 1)
+    sim.knob_tap(7.0)
+    sim.run(script("smart_alarm_core.py"), seconds=9)
+    check(seen(sim, "info", "WiFi time") and shown(sim, "clock")[-1:] == ["13:00"], "NTP time: menu set refused ('WiFi time')")
+    check(sim.display.colors.get("clock") == 0xFFFFFF and sim.clock.source == "ntp", "NTP time stays white")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1236,7 +1270,7 @@ if __name__ == "__main__":
         skipped |= {"bus_stop_board.py", "weather_board.py", "power_price_board.py"}
         print("SKIPPED the 3 data products (need scripts/bus_stop_board.py, weather_board.py, power_price_board.py "
               "and brain-Pico software/noknok_feeds.py; set NK_BRAIN to a brain-Pico clone)")
-    if fakebrain.RealClock:
+    if fakebrain.RealClock or fakebrain.HAS_CLOCK_MODULE:
         tests.append(test_alarm)
     else:
         skipped.add("smart_alarm_maxi.py")

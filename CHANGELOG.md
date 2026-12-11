@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## smart-alarm-maxi 1.1.0, fakebrain 1.4.0 - 2026-12-11
+
+- DEV-370 - Smart Alarm Maxi: menu entry "Clock" sets the time by hand when there is no WiFi (1-min steps, fast turn 10 min); a hand-set time shows in AMBER digits and the app's info row says "(set by hand)"; with internet time the menu refuses ("WiFi time"). Needs brain noknok_clock 1.1.0; older brains show "Update brain" and keep working as before. Manual text (`controls[]`) and the clock help updated. `tools/sim/fakebrain.py` 1.4.0 runs the REAL `noknok_clock` module (the Smart Alarm logic test had been skipped since noknok.py 1.41 moved the clock out, DEV-337, and runs again), `Sim(ntp=False)` for brains without internet. +3 scenarios in `test_products.py`. Breaking: no.
+
 ## CI (validate-products) - 2026-12-10
 
 - DEV-369 - the `validate-products` check now also runs Ecosystem `software/tools/power_block.py --check` on every product manifest: changing `modules_required` / `modules_optional` without regenerating the `power` block fails the check. Fix with `power_block.py --write manifests/<product>.json` and bump the product version. Breaking: no.

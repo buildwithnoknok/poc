@@ -117,8 +117,10 @@ def refresh_time(now):
  _tm_at = now
  _tm = local_now()
  _clk_text = '--:--' if _tm is None else '%02d:%02d' % (_tm.tm_hour, _tm.tm_min)
+def clock_manual():
+ return _clk is not None and getattr(_clk, 'source', 'ntp') == 'manual'
 refresh_time(time.monotonic())
-s.info('clock', lambda: _clk_text if _tm else 'not set - no WiFi')
+s.info('clock', lambda: _clk_text + (' (set by hand)' if clock_manual() else '') if _tm else 'not set - no WiFi')
 print('[alarm] up: %d lamp(s), button=%s knob=%s buzzer=%s display=%s, settings=%s' % (len(lamps), button is not None, knob is not None, buzzer is not None, display is not None, s.all()))
 sundown_end = None
 sundown_start = 0.0
@@ -141,7 +143,8 @@ screen = 'home'
 menu_idx = 0
 menu_used_at = 0.0
 edit = None
-MENU = ['Timer', 'Alarm 1', 'Alarm 2', 'Tone', 'Sundown', 'Display', 'Info', 'Reset', 'Back']
+MENU = ['Timer', 'Alarm 1', 'Alarm 2', 'Tone', 'Sundown', 'Display', 'Clock', 'Info', 'Reset', 'Back']
+AMBER = 16752640
 import gc
 mem_min = gc.mem_free()
 _info_cache = (None, 0.0, '')
@@ -526,13 +529,18 @@ def paint_home(now):
  if want != _backlight:
   display.backlight(want)
   _backlight = want
- if _drawn.get('clk') != _clk_text:
-  _drawn['clk'] = _clk_text
+ man = clock_manual()
+ if _drawn.get('clk') != (_clk_text, man):
+  _drawn['clk'] = (_clk_text, man)
+  col = AMBER if man else WHITE
   if L['portrait']:
-   _put('clock_h', _clk_text[:2])
-   _put('clock_m', _clk_text[3:])
+   _drawn.pop('clock_h', None)
+   _drawn.pop('clock_m', None)
+   _put('clock_h', _clk_text[:2], color=col)
+   _put('clock_m', _clk_text[3:], color=col)
   else:
-   _put('clock', _clk_text)
+   _drawn.pop('clock', None)
+   _put('clock', _clk_text, color=col)
  _put('info', _info_text(now))
  a = armed()
  _put('armed', '' if a == 'off' else '1+2' if a == 'both' else a)
@@ -588,6 +596,8 @@ def open_item(name):
   edit = {'title': 'Sundown', 'v': sundown_minutes()}
  elif name == 'Display':
   edit = {'title': 'Display', 'v': ROT_ORDER.index(rotation_id())}
+ elif name == 'Clock':
+  edit = {'title': 'Set time', 'v': _tm.tm_hour * 60 + _tm.tm_min if _tm else 720}
  elif name == 'Info':
   edit = {'title': 'Info', 'v': 0}
  elif name == 'Reset':
@@ -599,7 +609,7 @@ def edit_value_text():
  it, v = (edit['item'], edit['v'])
  if it == 'Timer':
   return ('Stop' if timer_end is not None else 'Off') if v == 0 else '%d min' % v
- if it.startswith('Alarm'):
+ if it.startswith('Alarm') or it == 'Clock':
   return fmt_hhmm(v)
  if it == 'Tone':
   return 'Sunrise' if TONE_ORDER[v] == 'rise' else TONE_ORDER[v].capitalize()
@@ -621,6 +631,8 @@ def edit_turn(delta):
    v = max(0, v)
  elif it.startswith('Alarm'):
   v = (v + (5 if abs(delta) < 3 else 15) * delta) % 1440
+ elif it == 'Clock':
+  v = (v + (1 if abs(delta) < 3 else 10) * delta) % 1440
  elif it == 'Tone':
   v = (v + delta) % len(TONE_ORDER)
   if ringing is None:
@@ -649,6 +661,10 @@ def edit_confirm():
   s.set('alarm%d_time' % edit['n'], fmt_hhmm(v))
   arm(edit['n'])
   print('[alarm] alarm %d %s, armed %s' % (edit['n'], fmt_hhmm(v), armed()))
+ elif it == 'Clock':
+  set_clock_by_hand(v)
+  go_home()
+  return
  elif it == 'Tone':
   s.set('alarm_tone', TONE_ORDER[v])
  elif it == 'Sundown':
@@ -668,6 +684,22 @@ def edit_confirm():
   return
  beep_ok()
  go_home()
+def set_clock_by_hand(v):
+ global flash_text, flash_until, _force
+ p = L.get('portrait')
+ if _clk is None or not hasattr(_clk, 'set_local'):
+  flash_text = 'Update' if p else 'Update brain'
+  beep_back()
+ elif _clk.set_local(v // 60, v % 60, str(s.get('timezone', 'cet'))):
+  flash_text = 'Set' if p else 'Time set'
+  beep_ok()
+  print('[alarm] clock set by hand to %s' % fmt_hhmm(v))
+ else:
+  flash_text = 'WiFi' if p else 'WiFi time'
+  beep_back()
+ flash_until = time.monotonic() + 2.5
+ refresh_time(time.monotonic())
+ _force = True
 def reset_lamp():
  global timer_end, sundown_end, snooze_until, knob_mode
  timer_end = sundown_end = snooze_until = None

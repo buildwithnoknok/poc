@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.0.5
+# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.1.0
 #
 # The alarm-clock sibling of the Smart Lamp Maxi (same modules: LEDs 16x (or
 # 8x), LED Button, Knob, Buzzer, Display). Lamp + clock + kitchen timer + wake-up
@@ -25,16 +25,20 @@
 #     - tap              -> switch the knob between brightness and colour;
 #                           back to brightness after 5 s without turning
 #     - hold (2 s)       -> menu
-#   Knob (menu)  Timer · Alarm 1 · Alarm 2 · Tone · Sundown · Display · Reset · Back
+#   Knob (menu)  Timer · Alarm 1 · Alarm 2 · Tone · Sundown · Display · Clock · Info · Reset · Back
 #     - turn = choose / adjust, tap = OK, hold 2 s = leave the menu
 #   Alarm 1/2  set the time; saving a time also arms that alarm.
 #   Tone       six alarm tones, each previewed while you turn.
 #   Display    0 / 90 / 180 / 270 degrees (landscape or portrait layout).
+#   Clock      set the time by hand when there is no WiFi (DEV-370, brain noknok_clock 1.1.0+).
 #
 # Time: noknok_clock (brain-Pico code.py 0.72+, DEV-296): the brain syncs UTC over NTP at boot
 # and every 6 h; the local time comes from the `timezone` setting, summer time
 # (EU / US rules) is computed by c.clock.
 # No WiFi -> "--:--", the timer still works, the alarms wait for the clock.
+# Manual time (DEV-370): menu "Clock" or the app's "Set time from this phone" set the clock
+# by hand. It is a FALLBACK: refused while the time came from the internet, replaced by the
+# next internet sync, lost at power-off. A hand-set time shows in AMBER digits.
 #
 # Factory reset is not this script's job: hold the button (or the knob) while
 # plugging in the power (code.py boot-hold). "Reset" in the menu only puts the
@@ -258,8 +262,13 @@ def refresh_time(now):
     _tm = local_now()
     _clk_text = "--:--" if _tm is None else "%02d:%02d" % (_tm.tm_hour, _tm.tm_min)
 
+def clock_manual():
+    """DEV-370: True while the time was set by hand (no internet sync since)."""
+    return _clk is not None and getattr(_clk, "source", "ntp") == "manual"
+
 refresh_time(time.monotonic())
-s.info("clock", lambda: _clk_text if _tm else "not set - no WiFi")
+s.info("clock", lambda: (_clk_text + (" (set by hand)" if clock_manual() else "")) if _tm
+       else "not set - no WiFi")
 
 print("[alarm] up: %d lamp(s), button=%s knob=%s buzzer=%s display=%s, settings=%s"
       % (len(lamps), button is not None, knob is not None, buzzer is not None,
@@ -290,7 +299,8 @@ menu_idx      = 0
 menu_used_at  = 0.0
 edit          = None    # dict while editing a menu item
 
-MENU = ["Timer", "Alarm 1", "Alarm 2", "Tone", "Sundown", "Display", "Info", "Reset", "Back"]
+MENU = ["Timer", "Alarm 1", "Alarm 2", "Tone", "Sundown", "Display", "Clock", "Info", "Reset", "Back"]
+AMBER = 0xFFA000        # DEV-370: clock digits while the time was set by hand
 
 # ── Info pages (menu "Info"): WiFi, IP, memory, link counters ─────────────────
 # Read on the lamp itself, so they also work when the app cannot reach it.
@@ -778,13 +788,18 @@ def paint_home(now):
     if want != _backlight:
         display.backlight(want)
         _backlight = want
-    if _drawn.get("clk") != _clk_text:        # split / build the strings only when the minute changes
-        _drawn["clk"] = _clk_text
+    man = clock_manual()
+    if _drawn.get("clk") != (_clk_text, man):  # split / build the strings only when the minute changes
+        _drawn["clk"] = (_clk_text, man)
+        col = AMBER if man else WHITE          # DEV-370: a hand-set time is amber
         if L["portrait"]:
-            _put("clock_h", _clk_text[:2])
-            _put("clock_m", _clk_text[3:])
+            _drawn.pop("clock_h", None)
+            _drawn.pop("clock_m", None)
+            _put("clock_h", _clk_text[:2], color=col)
+            _put("clock_m", _clk_text[3:], color=col)
         else:
-            _put("clock", _clk_text)
+            _drawn.pop("clock", None)
+            _put("clock", _clk_text, color=col)
     _put("info", _info_text(now))
     a = armed()
     _put("armed", "" if a == "off" else "1+2" if a == "both" else a)
@@ -849,6 +864,8 @@ def open_item(name):
         edit = {"title": "Sundown", "v": sundown_minutes()}
     elif name == "Display":
         edit = {"title": "Display", "v": ROT_ORDER.index(rotation_id())}
+    elif name == "Clock":                # DEV-370: start at the current time, else 12:00
+        edit = {"title": "Set time", "v": _tm.tm_hour * 60 + _tm.tm_min if _tm else 720}
     elif name == "Info":
         edit = {"title": "Info", "v": 0}
     elif name == "Reset":
@@ -861,7 +878,7 @@ def edit_value_text():
     it, v = edit["item"], edit["v"]
     if it == "Timer":
         return ("Stop" if timer_end is not None else "Off") if v == 0 else "%d min" % v
-    if it.startswith("Alarm"):
+    if it.startswith("Alarm") or it == "Clock":
         return fmt_hhmm(v)
     if it == "Tone":
         return "Sunrise" if TONE_ORDER[v] == "rise" else TONE_ORDER[v].capitalize()
@@ -884,6 +901,8 @@ def edit_turn(delta):
             v = max(0, v)
     elif it.startswith("Alarm"):         # fast turn = 15-min steps
         v = (v + (5 if abs(delta) < 3 else 15) * delta) % 1440
+    elif it == "Clock":                  # 1-min steps, fast turn = 10-min steps
+        v = (v + (1 if abs(delta) < 3 else 10) * delta) % 1440
     elif it == "Tone":
         v = (v + delta) % len(TONE_ORDER)
         if ringing is None:              # play the new tone once as a preview
@@ -914,6 +933,10 @@ def edit_confirm():
         s.set("alarm%d_time" % edit["n"], fmt_hhmm(v))
         arm(edit["n"])
         print("[alarm] alarm %d %s, armed %s" % (edit["n"], fmt_hhmm(v), armed()))
+    elif it == "Clock":
+        set_clock_by_hand(v)
+        go_home()
+        return
     elif it == "Tone":
         s.set("alarm_tone", TONE_ORDER[v])
     elif it == "Sundown":
@@ -933,6 +956,25 @@ def edit_confirm():
         return
     beep_ok()
     go_home()
+
+def set_clock_by_hand(v):
+    """DEV-370: menu "Clock". A fallback: the brain refuses while the time came from the
+    internet. Older brains (noknok_clock before 1.1.0) cannot be set by hand."""
+    global flash_text, flash_until, _force
+    p = L.get("portrait")
+    if _clk is None or not hasattr(_clk, "set_local"):
+        flash_text = "Update" if p else "Update brain"
+        beep_back()
+    elif _clk.set_local(v // 60, v % 60, str(s.get("timezone", "cet"))):
+        flash_text = "Set" if p else "Time set"
+        beep_ok()
+        print("[alarm] clock set by hand to %s" % fmt_hhmm(v))
+    else:
+        flash_text = "WiFi" if p else "WiFi time"
+        beep_back()
+    flash_until = time.monotonic() + 2.5
+    refresh_time(time.monotonic())
+    _force = True
 
 def reset_lamp():
     global timer_end, sundown_end, snooze_until, knob_mode
