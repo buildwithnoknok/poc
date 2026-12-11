@@ -107,7 +107,8 @@ def local_now():
  if clk is None:
   utc = time.time()
   return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)
- return clk.local(zone=str(s.get('timezone', 'cet')))
+ clk.zone = str(s.get('timezone', 'cet'))
+ return clk.local()
 _tm = None
 _tm_at = -9.0
 _clk_text = '--:--'
@@ -119,8 +120,17 @@ def refresh_time(now):
  _clk_text = '--:--' if _tm is None else '%02d:%02d' % (_tm.tm_hour, _tm.tm_min)
 def clock_manual():
  return _clk is not None and getattr(_clk, 'source', 'ntp') == 'manual'
+def clock_info():
+ if _tm is None:
+  return 'not set - no WiFi'
+ if not clock_manual():
+  return _clk_text
+ off = getattr(_clk, 'user_offset', 0) // 60
+ if getattr(_clk, 'synced', False) and off:
+  return '%s (set by hand, %+d min)' % (_clk_text, off)
+ return _clk_text + ' (set by hand)'
 refresh_time(time.monotonic())
-s.info('clock', lambda: _clk_text + (' (set by hand)' if clock_manual() else '') if _tm else 'not set - no WiFi')
+s.info('clock', clock_info)
 print('[alarm] up: %d lamp(s), button=%s knob=%s buzzer=%s display=%s, settings=%s' % (len(lamps), button is not None, knob is not None, buzzer is not None, display is not None, s.all()))
 sundown_end = None
 sundown_start = 0.0
@@ -687,16 +697,14 @@ def edit_confirm():
 def set_clock_by_hand(v):
  global flash_text, flash_until, _force
  p = L.get('portrait')
- if _clk is None or not hasattr(_clk, 'set_local'):
+ if _clk is None or not hasattr(_clk, 'set_internet'):
   flash_text = 'Update' if p else 'Update brain'
   beep_back()
- elif _clk.set_local(v // 60, v % 60, str(s.get('timezone', 'cet'))):
+ else:
+  _clk.set_local(v // 60, v % 60, str(s.get('timezone', 'cet')))
   flash_text = 'Set' if p else 'Time set'
   beep_ok()
-  print('[alarm] clock set by hand to %s' % fmt_hhmm(v))
- else:
-  flash_text = 'WiFi' if p else 'WiFi time'
-  beep_back()
+  print('[alarm] clock set by hand to %s (offset %+d min)' % (fmt_hhmm(v), _clk.user_offset // 60))
  flash_until = time.monotonic() + 2.5
  refresh_time(time.monotonic())
  _force = True

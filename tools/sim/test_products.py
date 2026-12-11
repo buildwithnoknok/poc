@@ -820,16 +820,24 @@ def test_alarm():
     sim.run(script("smart_alarm_core.py"), seconds=70)
     check(seen(sim, "info", "ALARM! snooze"), "alarm rings on a hand-set time")
     check(row == ["06:59 (set by hand)"], "app info row marks the hand-set time: %s" % row)
-    # with internet time the menu refuses (fallback, never an override) and the digits stay white
+    # with internet time a set by hand is ACCEPTED as an offset (Christopher 11 Dec 2026: some
+    # set their clock ahead on purpose): 1 min ahead -> 13:01 amber; back to internet time -> white
     sim = alarm_sim(1796558400)                           # 13:00 cet, synced
+    row = []
     sim.knob_tap(1.0, hold=2.3)
     sim.turn(4.0, 6)
     sim.knob_tap(5.0)
     sim.turn(6.0, 1)
     sim.knob_tap(7.0)
-    sim.run(script("smart_alarm_core.py"), seconds=9)
-    check(seen(sim, "info", "WiFi time") and shown(sim, "clock")[-1:] == ["13:00"], "NTP time: menu set refused ('WiFi time')")
-    check(sim.display.colors.get("clock") == 0xFFFFFF and sim.clock.source == "ntp", "NTP time stays white")
+    sim.at(9.0, lambda: row.append(sim.settings.infos["clock"]()))
+    sim.at(9.5, lambda: row.append(sim.display.colors.get("clock")))
+    sim.at(10.0, lambda: sim.clock.set_internet())
+    sim.run(script("smart_alarm_core.py"), seconds=12)
+    check(seen(sim, "info", "Time set") and seen(sim, "clock", "13:01"), "internet time: menu +1 min accepted, shows 13:01")
+    check(sim.clock.user_offset == 0 and row == ["13:01 (set by hand, +1 min)", 0xFFA000],
+          "kept as +1 min offset, amber, info row says so: %r" % row)
+    check(shown(sim, "clock")[-1:] == ["13:00"] and sim.display.colors.get("clock") == 0xFFFFFF
+          and sim.clock.source == "ntp", "'Use internet time': back to 13:00, white")
 
 
 # ---------------------------------------------------------------------------------------------

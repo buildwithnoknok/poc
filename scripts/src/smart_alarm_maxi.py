@@ -30,15 +30,17 @@
 #   Alarm 1/2  set the time; saving a time also arms that alarm.
 #   Tone       six alarm tones, each previewed while you turn.
 #   Display    0 / 90 / 180 / 270 degrees (landscape or portrait layout).
-#   Clock      set the time by hand when there is no WiFi (DEV-370, brain noknok_clock 1.1.0+).
+#   Clock      set the time by hand (DEV-370, brain noknok_clock 1.2.0+).
 #
 # Time: noknok_clock (brain-Pico code.py 0.72+, DEV-296): the brain syncs UTC over NTP at boot
 # and every 6 h; the local time comes from the `timezone` setting, summer time
 # (EU / US rules) is computed by c.clock.
 # No WiFi -> "--:--", the timer still works, the alarms wait for the clock.
-# Manual time (DEV-370): menu "Clock" or the app's "Set time from this phone" set the clock
-# by hand. It is a FALLBACK: refused while the time came from the internet, replaced by the
-# next internet sync, lost at power-off. A hand-set time shows in AMBER digits.
+# Time set by hand (DEV-370): menu "Clock" or the app's clock card. Always accepted (some set
+# their clock a few minutes ahead on purpose): the brain keeps it as an offset to internet
+# time, so it survives internet syncs and, with WiFi, power cuts. Turning the knob back to
+# internet time (or the app's "Use internet time") clears it. A time set by hand shows in
+# AMBER digits.
 #
 # Factory reset is not this script's job: hold the button (or the knob) while
 # plugging in the power (code.py boot-hold). "Reset" in the menu only puts the
@@ -245,7 +247,8 @@ def local_now():
     if clk is None:                   # brain without noknok_clock (before code.py 0.72): UTC only
         utc = time.time()
         return None if time.localtime(utc).tm_year < 2025 else time.localtime(utc)
-    return clk.local(zone=str(s.get("timezone", "cet")))
+    clk.zone = str(s.get("timezone", "cet"))   # DEV-370: the app's "set time" uses this zone too
+    return clk.local()
 
 # DEV-340: the local time is read ONCE a second (refresh_time, from the main loop) and
 # reused by the alarm check and the display. Reading it every pass (22 x a second)
@@ -263,12 +266,22 @@ def refresh_time(now):
     _clk_text = "--:--" if _tm is None else "%02d:%02d" % (_tm.tm_hour, _tm.tm_min)
 
 def clock_manual():
-    """DEV-370: True while the time was set by hand (no internet sync since)."""
+    """DEV-370: True while the time was set by hand (an offset to internet time, or no
+    internet time yet)."""
     return _clk is not None and getattr(_clk, "source", "ntp") == "manual"
 
+def clock_info():
+    if _tm is None:
+        return "not set - no WiFi"
+    if not clock_manual():
+        return _clk_text
+    off = getattr(_clk, "user_offset", 0) // 60
+    if getattr(_clk, "synced", False) and off:
+        return "%s (set by hand, %+d min)" % (_clk_text, off)
+    return _clk_text + " (set by hand)"
+
 refresh_time(time.monotonic())
-s.info("clock", lambda: (_clk_text + (" (set by hand)" if clock_manual() else "")) if _tm
-       else "not set - no WiFi")
+s.info("clock", clock_info)
 
 print("[alarm] up: %d lamp(s), button=%s knob=%s buzzer=%s display=%s, settings=%s"
       % (len(lamps), button is not None, knob is not None, buzzer is not None,
@@ -958,20 +971,20 @@ def edit_confirm():
     go_home()
 
 def set_clock_by_hand(v):
-    """DEV-370: menu "Clock". A fallback: the brain refuses while the time came from the
-    internet. Older brains (noknok_clock before 1.1.0) cannot be set by hand."""
+    """DEV-370: menu "Clock". Always accepted: with internet time the brain keeps it as an
+    offset; back to the internet time = offset 0 (white digits again). Brains without
+    noknok_clock 1.2.0 cannot be set by hand."""
     global flash_text, flash_until, _force
     p = L.get("portrait")
-    if _clk is None or not hasattr(_clk, "set_local"):
+    if _clk is None or not hasattr(_clk, "set_internet"):
         flash_text = "Update" if p else "Update brain"
         beep_back()
-    elif _clk.set_local(v // 60, v % 60, str(s.get("timezone", "cet"))):
+    else:
+        _clk.set_local(v // 60, v % 60, str(s.get("timezone", "cet")))
         flash_text = "Set" if p else "Time set"
         beep_ok()
-        print("[alarm] clock set by hand to %s" % fmt_hhmm(v))
-    else:
-        flash_text = "WiFi" if p else "WiFi time"
-        beep_back()
+        print("[alarm] clock set by hand to %s (offset %+d min)"
+              % (fmt_hhmm(v), _clk.user_offset // 60))
     flash_until = time.monotonic() + 2.5
     refresh_time(time.monotonic())
     _force = True

@@ -30,8 +30,8 @@
     "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_alarm_core.mpy",
     "version": "1.1.0",
     "required": true,
-    "size": 15900,
-    "sha256": "92934711335f917dbd1414d3c1cfdb60594ea05a6a63da28bbfad1f7ac97cc2d"
+    "size": 16025,
+    "sha256": "e49f5b9322bca6d31b6bc43fe31ba75fc3d7fcd784b160fb69b0d77e1f62511b"
   }
 ],
 "3d_files":[],
@@ -59,7 +59,7 @@
 {"id":"sunrise_minutes","type":"slider","label":"Sunrise","min":5,"max":60,"step":5,"unit":"min","default":15,"group":"Alarms","help":"The lamp brightens like a sunrise before the next alarm."},
 {"id":"rotation","type":"select","label":"Display direction","default":"0","group":"Display","options":[{"value":"0","label":"0° (landscape)"},{"value":"90","label":"90° (portrait)"},{"value":"180","label":"180° (landscape, upside down)"},{"value":"270","label":"270° (portrait, upside down)"}],"help":"Match how the display sits in your housing."},
 {"id":"timezone","type":"select","label":"Time zone","default":"cet","group":"Clock","options":[{"value":"utc","label":"UTC"},{"value":"uk","label":"UK, Ireland, Portugal"},{"value":"cet","label":"Central Europe (CH, DE, FR, IT, ES ...)"},{"value":"eet","label":"Eastern Europe (FI, GR, RO ...)"},{"value":"us_e","label":"US Eastern"},{"value":"us_c","label":"US Central"},{"value":"us_m","label":"US Mountain"},{"value":"us_p","label":"US Pacific"},{"value":"jp","label":"Japan, Korea"}],"help":"Summer time is switched automatically."},
-{"id":"clock","type":"info","label":"Lamp clock","group":"Clock","help":"The time the lamp shows. Needs WiFi at power-on; without WiFi set it by hand (menu Clock, or Set time from this phone). A time set by hand shows in amber until WiFi corrects it."}
+{"id":"clock","type":"info","label":"Lamp clock","group":"Clock","help":"The time the lamp shows. It comes from the internet; you can also set it by hand (menu Clock, or the app), for example a few minutes ahead. A time set by hand shows in amber and is kept when the internet time comes back. Set it back to the internet time to clear it."}
 ],
     "power": {"min_v": 4.75, "typ_a": 0.51, "peak_a": 1.19, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }
