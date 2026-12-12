@@ -279,7 +279,7 @@ def test_plant():
 
 
 class GuardSim(Sim):
-    """Desk Guard with the given boards; pir_at = the bus of the PIR (it has no ID)."""
+    """Room Guard with the given boards; pir_at = the bus of the PIR (it has no ID)."""
     def __init__(self, boards="pir bump light temp", display=True, pir_at="A", **settings):
         self.pir, self.acc, self.lux, self.tmp = Obj(), Obj(), Obj(), Obj()
         self.pir.motion, self.acc.acceleration = False, (0.0, 0.0, 9.8)

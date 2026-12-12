@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## desk-guard 2.0.4 - 2026-12-12
+
+- DEV-372 - the product is now called **Room Guard** (it hangs on a wall and watches a room). New name and description in the manifest, script 2.0.2 with the new name in its messages. The id `desk-guard-v1`, the file names and the URLs are unchanged, so devices already set up keep working; older entries below use the old name. Breaking: no.
+
 ## CI (validate-products) - 2026-12-10
 
 - DEV-369 - the `validate-products` check now also runs Ecosystem `software/tools/power_block.py --check` on every product manifest: changing `modules_required` / `modules_optional` without regenerating the `power` block fails the check. Fix with `power_block.py --write manifests/<product>.json` and bump the product version. Breaking: no.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-# desk_guard.py - noknok Desk Guard  v2.0.1
+# desk_guard.py - noknok Room Guard  v2.0.2
 #
-# A little alarm for your desk, your bag or your room. It needs a noknok Buzzer and a noknok
+# A little alarm for your room, your desk or your bag. It needs a noknok Buzzer and a noknok
 # LED Button. Everything else is optional: use what you have, it guards with what it finds.
 #   Soldered PIR (easyC, 0x30)     movement in the room       \
 #   MSA311 accelerometer (0x62)    a bump on the desk          > each one can start the alarm
@@ -19,8 +19,7 @@
 #   Fault       a sensor stops answering while armed: two low beeps (again every minute) and
 #               an amber glow; the app and the Display name it. The others keep guarding.
 #
-# Nothing is stored in files; a power cut disarms the guard. This is a toy for peace of mind,
-# NOT a security system.
+# Nothing is stored in files; a power cut disarms the guard. This is NOT a security system.
 
 from noknok import Conductor
 import noknok_thirdparty as tp
@@ -50,7 +49,7 @@ if not c.soldered_pir:
             break
 
 if not c.buzzer or not c.ledbutton:
-    raise SystemExit("Desk Guard needs a Buzzer and an LED Button - check wiring.")
+    raise SystemExit("Room Guard needs a Buzzer and an LED Button - check wiring.")
 buzzer, btn = c.buzzer[0], c.ledbutton[0]
 disp = c.display[0] if c.display else None
 
