@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## desk-guard 2.0.4 - 2026-12-12
+
+- DEV-372 - the product is now called **Room Guard** (it hangs on a wall and watches a room). New name and description in the manifest, script 2.0.2 with the new name in its messages. The id `desk-guard-v1`, the file names and the URLs are unchanged, so devices already set up keep working; older entries below use the old name. Breaking: no.
+
 ## smart-alarm-maxi 1.1.0, fakebrain 1.4.0 - 2026-12-11
 
 - DEV-370 - Smart Alarm Maxi: menu entry "Clock" sets the time by hand (1-min steps, fast turn 10 min), with or without WiFi. A time set by hand is always accepted and kept by the brain as an offset to internet time (for example 2 minutes ahead on purpose): it survives internet syncs and, with WiFi, power cuts. It shows in AMBER digits and the app's info row says "(set by hand, +2 min)"; turning the clock back to the internet time makes it white again. The product also tells the clock its time zone, so the app's "Set time" uses the same zone. Needs brain noknok_clock 1.2.0; older brains show "Update brain" and keep working as before. Manual text (`controls[]`) and the clock help updated. `tools/sim/fakebrain.py` 1.4.0 runs the REAL `noknok_clock` module (the Smart Alarm logic test had been skipped since noknok.py 1.41 moved the clock out, DEV-337, and runs again), `Sim(ntp=False)` for brains without internet. +3 scenarios in `test_products.py`. Breaking: no.

@@ -1,11 +1,11 @@
 {
 "id":"desk-guard-v1",
-"name":"Desk Guard",
-"version":"2.0.3",
+"name":"Room Guard",
+"version":"2.0.4",
 "author":"buildwithnoknok",
 "price":0.0,
 "setup_pattern":"Setup 1 (I2C only)",
-"description":"A little alarm for your desk, bag or room. Arm it with the LED Button and leave; a trigger starts an entry delay, then a siren. It guards with the sensors you have: movement (PIR), a bump (accelerometer) or a sudden light change. You need at least one of these three. Temperature sensor and Display are extras. The sensors are third-party boards. A toy for peace of mind, not a security system.",
+"description":"A little alarm for your room, desk or bag. Arm it with the LED Button and leave; a trigger starts an entry delay, then a siren. It guards with the sensors you have: movement (PIR), a bump (accelerometer) or a sudden light change. You need at least one of these three. Temperature sensor and Display are extras. The sensors are third-party boards. It is not a security system.",
 "modules_required":[
 {"type":"buzzer","count":1},
 {"type":"led_button","count":1}
@@ -22,10 +22,10 @@
   {
     "dest": "product.py",
     "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/desk_guard.py",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "required": true,
-    "size": 14095,
-    "sha256": "6da2f36d49fb60701d7a107986882fcaa26fb610a156249bea71675b6d4cd617"
+    "size": 14068,
+    "sha256": "ad4bbeb88bd7eee78ebc49d00e66e62179d8c42152c5582b5fab05d333f4f69c"
   }
 ],
 "3d_files":[],
