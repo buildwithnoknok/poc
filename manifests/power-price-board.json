@@ -1,7 +1,8 @@
 {
   "id": "power-price-board-v1",
   "name": "Power Price Board",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "needs": ["internet"],
   "price": 0.0,
@@ -29,10 +30,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/power_price_board.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 7530,
-      "sha256": "532ae38ecc9e229dba3e8d1e17ec68f4fafda2218549539bb5a8632313f12614"
+      "size": 312,
+      "sha256": "938d4953b42cb0187931fd32ba148a76b229fd31dfa53a7422817b16e6d34f4b"
+    },
+    {
+      "dest": "power_price_board_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/power_price_board_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 3722,
+      "sha256": "54692b989a972cabd1abc2c96c62374a5b31a907da2321cb55cb66c586f02e0c"
     }
   ],
   "3d_files": [],

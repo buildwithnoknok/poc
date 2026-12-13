@@ -1,7 +1,8 @@
 {
   "id": "whack-a-mole-v1",
   "name": "Whack-a-Mole",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -24,10 +25,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/whack_a_mole.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 8963,
-      "sha256": "abf56d4aaa9853222f0ea0a843b769eaf817ab5aa4079e98a3ed930ed5145b0c"
+      "size": 292,
+      "sha256": "b47dd3517e59033e9eeba0d01ce8b67b7e019b096e1ae5ec4b79aeda68670e65"
+    },
+    {
+      "dest": "whack_a_mole_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/whack_a_mole_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2108,
+      "sha256": "36b62675dd072e3862daeb44e3ecda9d5997af4e4dd3631d05e012c8b2cb10d7"
     }
   ],
 

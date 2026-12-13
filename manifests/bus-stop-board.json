@@ -1,7 +1,8 @@
 {
   "id": "bus-stop-board-v1",
   "name": "Bus Stop Board",
-  "version": "1.1.1",
+  "version": "1.1.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "needs": ["internet"],
   "price": 0.0,
@@ -29,10 +30,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/bus_stop_board.py",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "required": true,
-      "size": 8996,
-      "sha256": "445625b5b76fe5d3fb2d0f7379d31baa586904f28f2bdfa5a1fcddb03e9e4a4b"
+      "size": 300,
+      "sha256": "eaa8f42b56d59970ebed5e2fac54a8c58223e139bc6064dac1e901144ac36241"
+    },
+    {
+      "dest": "bus_stop_board_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/bus_stop_board_core.mpy",
+      "version": "1.1.2",
+      "required": true,
+      "size": 3730,
+      "sha256": "8f3ff399242f744f90dd286c06878562df9438424bbb30c3ac74884cfb2fa734"
     }
   ],
   "3d_files": [],

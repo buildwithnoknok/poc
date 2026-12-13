@@ -25,8 +25,18 @@ NO_TEST_YET = set()
 
 
 def script(name):
+    """Path of the product code to run. DEV-364 (ADR-015): scripts/<product>.py is a one-line stub
+    `import <core>`; the simulator runs scripts/<core>.py, the readable source of the shipped .mpy
+    (build_product_mpy.py --check-all proves the two are the same program)."""
     COVERED.add(name)
-    return os.path.join(POC, "scripts", name)
+    path = os.path.join(POC, "scripts", name)
+    with open(path, encoding="utf-8") as f:
+        code = [l for l in f.read().splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    if len(code) == 1 and code[0].startswith("import ") and "," not in code[0]:
+        core = code[0].split()[1] + ".py"
+        COVERED.add(core)
+        return os.path.join(POC, "scripts", core)
+    return path
 
 
 def catalog_scripts():

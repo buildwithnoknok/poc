@@ -12,45 +12,42 @@ manifests/
   smart-lamp.json               # per-product manifests, referenced by catalog.json
   whack-a-mole.json
 scripts/
-  smart_lamp.py                 # product.py scripts the Pico downloads + runs
-  whack_a_mole.py
+  src/smart_lamp.py             # the product source with comments: the file a maker writes and edits
+  smart_lamp_core.py            # generated compact copy of it (built by tools/build_product_mpy.py)
+  smart_lamp_core.mpy           # that copy precompiled: what the brain runs
+  smart_lamp.py                 # generated one-line stub, installed on the brain as product.py
 ```
 
-### Compact product scripts (`scripts/src/` and `tools/compact_product.py`)
+### Precompiled products (`scripts/src/` and `tools/build_product_mpy.py`)
 
-The brain keeps a product's whole source text in its RAM, so a long, well-commented
-script can run out of memory on the Pico. A big product therefore keeps its readable
-source in `scripts/src/<name>.py`, and the file the brain downloads,
-`scripts/<name>.py`, is a generated copy without comments or docstrings:
-
-```
-python tools/compact_product.py scripts/src/smart_alarm_maxi.py scripts/smart_alarm_maxi.py
-```
-
-Edit the source, never the generated copy. The tool refuses to write if the copy
-would behave differently. Small products don't need this.
-
-### Precompiled products (`tools/build_product_mpy.py`)
-
-The brain compiles `product.py` on the Pico at every start, and a very large script can need more
-memory for that than the brain has (DEV-340). Such a product ships **precompiled**: `product.py` is a
-one-line stub that imports the real program from a `.mpy` file (CircuitPython bytecode), and the
-readable source sits right next to it. Today this is **Smart Alarm Maxi** (1.0.5+):
+Every catalog product ships **precompiled** (ADR-015, DEV-364). The brain compiles a `.py` on the
+Pico itself, and the source text plus the compiler need RAM the brain does not have to spare: a
+45 KB product stopped with `MemoryError` (DEV-236, DEV-340). A `.mpy` (CircuitPython bytecode) is
+loaded without that step. So each product has four files:
 
 | File | What |
 |---|---|
-| `scripts/src/smart_alarm_maxi.py` | the source with comments - edit this one |
-| `scripts/smart_alarm_core.py` | generated compact copy; the `.mpy` is compiled from exactly this file |
-| `scripts/smart_alarm_core.mpy` | what the brain runs (mpy-cross 10.3.1, format 6, CircuitPython 10.x) |
-| `scripts/smart_alarm_maxi.py` | the stub installed as `product.py` |
+| `scripts/src/<product>.py` | the source with comments - **the only file you write and edit** |
+| `scripts/<product>_core.py` | generated compact copy (no comments / docstrings); the `.mpy` is compiled from exactly this file |
+| `scripts/<product>_core.mpy` | what the brain runs (mpy-cross 10.3.1, format 6, CircuitPython 10.x) |
+| `scripts/<product>.py` | generated one-line stub `import <product>_core`, installed on the brain as `product.py` |
+
+Smart Alarm Maxi keeps its older core name `smart_alarm_core`. Build every product, then write the
+new sizes and hashes into the manifests:
 
 ```
-python tools/build_product_mpy.py scripts/src/smart_alarm_maxi.py smart_alarm_core
+python tools/build_product_mpy.py --all
+python tools/validate_product.py --fix-hashes --all
 ```
 
-The CI check rebuilds the `.mpy` from the committed source with the official mpy-cross 10.3.1 and fails
-if a single byte differs, so the shipped file is always the open source you can read. Whether other
-products and makers should use this route is an open decision (DEV-347).
+The manifest lists the stub (`dest: product.py`) and the `.mpy` (`dest: <product>_core.mpy`) in
+`files[]`, with `requires: ["files"]` (brains before code.py 0.65 cannot install two files). The
+tool needs mpy-cross 10.3.1: set `NK_MPY_CROSS` or pass `--mpy-cross` (downloads: the CircuitPython
+S3 bucket, `bin/mpy-cross/`). The pull request check runs `build_product_mpy.py --check-all`: it
+rebuilds every `.mpy` from the committed source with the official mpy-cross 10.3.1 and fails if a
+single byte differs, if a catalog product's `product.py` is not such a stub, or if a `.mpy` has no
+source. So the shipped file is always the open source you can read. The logic tests in `tools/sim/`
+run the `_core.py` copy.
 
 The earlier trio demos (light-sound-controller, chime-box, two-button-box,
 desk-lamp, desk-lamp-dimmer) were bring-up scaffolding and were retired in
@@ -87,6 +84,9 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
   credit on the product page.
 - Licence: scripts MIT, manifest and picture CC BY-SA 4.0 (see below). By opening a pull
   request you agree to that.
+- **Write `scripts/src/<name>.py` only** (and the manifest). You may leave the `.mpy`, the
+  compact copy and the stub to the reviewer, who runs `tools/build_product_mpy.py --all` before
+  merging; if you have mpy-cross 10.3.1, run it yourself (see "Precompiled products" above).
 - **Check first:** `python tools/validate_product.py <your-product-id>` (Python 3, nothing to
   install) must show no ERROR. The same check runs on your pull request.
 - **Try it on your own brain before publishing:** set the brain up with the app (any product),

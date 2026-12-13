@@ -1,7 +1,8 @@
 {
   "id": "breathing-guide-v1",
   "name": "Breathing Guide",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files", "usb_host"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 3 (USB-C + I2C)",
@@ -35,10 +36,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/breathing_guide.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 4513,
-      "sha256": "ce7195216edb27aa766da6cf72942a0a42d3a156c7b3caeb5842a720ec9dd240"
+      "size": 304,
+      "sha256": "6c1af330452b3b07ab78e2ecfd3290c964f3d2e9d32eea2f89e828d10e60e2a6"
+    },
+    {
+      "dest": "breathing_guide_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/breathing_guide_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2047,
+      "sha256": "8b17aeaec2e9f289d93e0c7c7590eb791ce8b04f7288034017e33ceabf8ed657"
     }
   ],
   "3d_files": [],

@@ -1,9 +1,9 @@
 {
   "id": "smart-lamp-v1",
   "name": "Smart Lamp Midi",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "author": "buildwithnoknok",
-  "requires": ["usb_host"],
+  "requires": ["files", "usb_host"],
   "price": 0.0,
   "setup_pattern": "Setup 3 (USB-C + I2C)",
   "description": "A configurable lamp: a USB LEDs module for light, an LED Button for brightness (five levels and off) and mode, a knob for colour, and a buzzer for confirmation sounds. Hold the button for a second to switch to sundown mode — the lamp then fades gently to off over 30 minutes whenever it is on. Remembers its last setting.",
@@ -26,10 +26,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp.py",
-      "version": "2.0.0",
+      "version": "2.0.2",
       "required": true,
-      "size": 13634,
-      "sha256": "7384f9e060a1b7003cfda6f94a6bca35111a58b6755af8583bd2343b328d452c"
+      "size": 284,
+      "sha256": "6e1ee61c2bf52254849cb735b2bd9f6dce7220eccc3f39eb7cb117141119ddc3"
+    },
+    {
+      "dest": "smart_lamp_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/smart_lamp_core.mpy",
+      "version": "2.0.2",
+      "required": true,
+      "size": 3538,
+      "sha256": "eb0b1f6b34e2c8eed7c2362d65c5b9a5afc06d6d4efe020205164537288bb084"
     }
   ],
 

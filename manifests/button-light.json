@@ -1,7 +1,8 @@
 {
   "id": "button-light-v1",
   "name": "Button Light",
-  "version": "1.0.2",
+  "version": "1.0.3",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -19,10 +20,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/button_light.py",
-      "version": "1.0.0",
+      "version": "1.0.3",
       "required": true,
-      "size": 1916,
-      "sha256": "5a812fe0b5ae61ce0321f85a5bf3712db2d17db75f99560913398b53f0eb3db3"
+      "size": 292,
+      "sha256": "fdea64faa5d1c61ee25f5f94b18cf198c77eab97668b4f10385e3a225e4a36ea"
+    },
+    {
+      "dest": "button_light_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/button_light_core.mpy",
+      "version": "1.0.3",
+      "required": true,
+      "size": 835,
+      "sha256": "b9ed68d84bc71c8bfaada350b3257c277c8daecc53ca00e61ad248b076e9a894"
     }
   ],
 

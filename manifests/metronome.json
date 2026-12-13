@@ -1,7 +1,8 @@
 {
   "id": "metronome-v1",
   "name": "Metronome",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -42,10 +43,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/metronome.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 4340,
-      "sha256": "d08740433b529f1fa4365b4cb75ce9f1849b1a19e2348f05dfe161a5c06f873e"
+      "size": 280,
+      "sha256": "6d1f54707ac615fc55af37dfd4084ff0b6eb8ed65b26b23b8bf7175b9d066ae8"
+    },
+    {
+      "dest": "metronome_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/metronome_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2109,
+      "sha256": "4e2e71251f7c8eafbc73d19ef00e2491d18959b84fb09f361577e30df5cad573"
     }
   ],
   "3d_files": [],

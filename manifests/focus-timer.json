@@ -1,7 +1,8 @@
 {
   "id": "focus-timer-v1",
   "name": "Focus Timer",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -42,10 +43,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/focus_timer.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 6326,
-      "sha256": "eb00ae9518af2aa89bb9a8c9eebc358a0a4ef5d96becf2f0c72ffcfcd0e46805"
+      "size": 288,
+      "sha256": "a88be5aacb66ded1c77f32763abab550cafd7a56d1d6307aa4982f1112f90980"
+    },
+    {
+      "dest": "focus_timer_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/focus_timer_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2833,
+      "sha256": "73e4805476e1c88d94521bedf7a065cd58b392d00cace598e2ad792c98efbb55"
     }
   ],
   "3d_files": [],

@@ -1,9 +1,9 @@
 {
   "id": "multicolor-lamp-16x-v1",
   "name": "Multicolor Lamp 16x",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "buildwithnoknok",
-  "requires": ["usb_host"],
+  "requires": ["files", "usb_host"],
   "price": 0.0,
   "setup_pattern": "Setup 2 (USB-C only)",
   "description": "A lamp built on the LEDs 16x ring. Every LED has its own white light, so it gives a clean neutral white as well as any colour, or a colour softened with white. Control it from the app, which also shows the ring's temperature and tells you when it dims itself to stay cool.",
@@ -21,10 +21,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/multicolor_lamp_16x.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 5411,
-      "sha256": "17b28f17fd3c5366b9791b04c6bbd100e0d64d8e6e82127a88115f217b6daf65"
+      "size": 320,
+      "sha256": "b5ef6081b00fed914b32de4757d6e263c70dd9477a069dfda3415831fd5a1c08"
+    },
+    {
+      "dest": "multicolor_lamp_16x_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/multicolor_lamp_16x_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 1730,
+      "sha256": "d11ba8d2a727052b3945cde29a31d2385e529f114389287471318b4dcdbda1fd"
     }
   ],
 

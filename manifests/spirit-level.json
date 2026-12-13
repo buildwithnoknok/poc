@@ -1,7 +1,8 @@
 {
   "id": "spirit-level-v1",
   "name": "Spirit Level",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -33,10 +34,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/spirit_level.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 4614,
-      "sha256": "a09acf8520c2ff22f7387ed5de50a63167e7e235972e05866f19efbe90e59ae5"
+      "size": 292,
+      "sha256": "d1787cffef2df53fdf64d0b391d7f810192b79bd786146cbdca513ec24b7cb7b"
+    },
+    {
+      "dest": "spirit_level_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/spirit_level_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2208,
+      "sha256": "212e2949d68ee2be24396cf7b84da0a2394fc026d03208e69da8cc852f95898b"
     }
   ],
   "3d_files": [],

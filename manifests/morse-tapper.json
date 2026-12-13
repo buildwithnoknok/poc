@@ -1,7 +1,8 @@
 {
   "id": "morse-tapper-v1",
   "name": "Morse Tapper",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -35,10 +36,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/morse_tapper.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 5120,
-      "sha256": "74e075c307f9e9c54f37ddf89352bbec31b26ad6bd6a8e6c8dbf092e59dac650"
+      "size": 292,
+      "sha256": "cbcb2feff1e3620bb3aca35f2f790663582cff19d113416712a85ccc0697b1cf"
+    },
+    {
+      "dest": "morse_tapper_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/morse_tapper_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2688,
+      "sha256": "9628d13eae685dcbb931e189352a0df5d1e7f204d64f170160207c93b83c6fdb"
     }
   ],
   "3d_files": [],

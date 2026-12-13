@@ -1,7 +1,8 @@
 {
   "id": "light-meter-v1",
   "name": "Light Meter",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -40,10 +41,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/light_meter.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 5239,
-      "sha256": "5ddb8174415f1ebf79c7fc0166b572f35d01586406b21321e4b7b8aa273a05c7"
+      "size": 288,
+      "sha256": "35b166dce949c33bbfb4b8f9e1a9f2375f5ea2680d986a93543dabfad45d071e"
+    },
+    {
+      "dest": "light_meter_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/light_meter_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2459,
+      "sha256": "24b72a664a270518c14dc2f498a2baf7afe4d41bbdde8d3665bf1e4e4b40ca24"
     }
   ],
   "3d_files": [],

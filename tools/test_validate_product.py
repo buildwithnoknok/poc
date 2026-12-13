@@ -339,6 +339,27 @@ class ValidatorTest(unittest.TestCase):
         rep = self.folder(m, extra={"drv.mpy": b"C\x06xx", "drv.py": self.HELPER})
         self.assertEqual(rep.errors, [])
 
+    # --- DEV-364: product.py stub + precompiled core (ADR-015) -----------------------------
+    STUB = "# SPDX-License-Identifier: MIT\nimport core\n"
+
+    def stub_product(self, core_src, **kw):
+        m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry("core.mpy")], **kw)
+        return self.folder(m, script=self.STUB, extra={"core.mpy": b"C\x06xx", "core.py": core_src})
+
+    def test_stub_product_passes(self):
+        self.assertEqual(self.stub_product(GOOD_SCRIPT).errors, [])
+
+    def test_internet_use_inside_the_mpy_source_needs_internet(self):
+        src = GOOD_SCRIPT + "import noknok_feeds as nf\n"
+        self.assertFails(self.stub_product(src), "needs", "internet")
+        self.assertEqual(self.stub_product(src, needs=["internet"]).errors, [])
+
+    def test_board_address_inside_the_mpy_source_counts(self):
+        self.assertFails(self.stub_product(GOOD_SCRIPT, modules_optional=[self.PIR]),
+                         "modules", "never uses 0x30")
+        self.assertEqual(self.stub_product(GOOD_SCRIPT + "PIR = 0x30\n",
+                                           modules_optional=[self.PIR]).errors, [])
+
     def test_helper_is_safety_checked_like_product_py(self):
         m = self.with_(files=GOOD_MANIFEST["files"] + [self.helper_entry("helper.py")])
         rep = self.folder(m, extra={"helper.py": self.HELPER + "import socketpool\n"})

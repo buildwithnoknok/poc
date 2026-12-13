@@ -1,7 +1,8 @@
 {
   "id": "dice-roller-v1",
   "name": "Dice Roller",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -35,10 +36,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/dice_roller.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 4881,
-      "sha256": "b30b64a41146123fa668170cce9e5cbac690581671efc33e6d493f0b1f8feff2"
+      "size": 288,
+      "sha256": "7eefc394aa107dd4496cde33e0c1aa0ee5f0a74736ddad183d57d6f33e21fa96"
+    },
+    {
+      "dest": "dice_roller_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/dice_roller_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2447,
+      "sha256": "2f1e6f5c092869244e848eff59fc74a69f794543b131af471a78e5e5ccdd2157"
     }
   ],
   "3d_files": [],

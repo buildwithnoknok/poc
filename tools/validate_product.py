@@ -572,6 +572,20 @@ def validate_manifest_and_files(m, schema, rep, script_for, image_for, bytes_for
             if FEEDS_IMPORT_RE.search(text) and "internet" not in (m.get("needs") or []):
                 rep.error("needs", "%s imports noknok_feeds: the manifest must say "
                                    '"needs": ["internet"]' % name)
+    # DEV-364 (ADR-015): product.py is a one-line stub, the product is the .mpy. The checks that
+    # look INTO the code (board address, internet use) read the .py source next to each .mpy;
+    # its safety and size checks already ran in check_files().
+    for f in m.get("files", []):
+        dest = str(f.get("dest", "")) if isinstance(f, dict) else ""
+        if not dest.endswith(".mpy"):
+            continue
+        name, text = script_for(dict(f, dest=dest[:-4] + ".py", url=str(f.get("url", ""))[:-4] + ".py"))
+        if text is None:
+            continue                      # reported by check_files
+        texts.append(text)
+        if FEEDS_IMPORT_RE.search(text) and "internet" not in (m.get("needs") or []):
+            rep.error("needs", "%s imports noknok_feeds: the manifest must say "
+                               '"needs": ["internet"]' % name)
     if texts:
         check_script_addresses(m, texts, rep)
     if m.get("image"):

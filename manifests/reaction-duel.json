@@ -1,7 +1,8 @@
 {
   "id": "reaction-duel-v1",
   "name": "Reaction Duel",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -35,10 +36,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/reaction_duel.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 5122,
-      "sha256": "1b6c3632f588a1010e29f259f83598440cd9b75b1bfca8a9b8a23cadc6ac45ee"
+      "size": 296,
+      "sha256": "c251aa7cf99821d061187454853dd63cf4abd8a38ac62bbf53afda7f1480cc17"
+    },
+    {
+      "dest": "reaction_duel_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/reaction_duel_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2598,
+      "sha256": "e1064e579c441bf79e6aea3e28dc7802a148189a8eea4ff2e4df1fc87e533424"
     }
   ],
   "3d_files": [],

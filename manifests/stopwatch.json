@@ -1,7 +1,8 @@
 {
   "id": "stopwatch-v1",
   "name": "Stopwatch",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -42,10 +43,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/stopwatch.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 5072,
-      "sha256": "35f5ea4d258ff04d7cd7e34b90e600cb3788f61804f473b2758d0dcb0def99cb"
+      "size": 280,
+      "sha256": "2253551698fdae0d3af11f9db351754af1e2675120f1e39f41645a086c93f3d7"
+    },
+    {
+      "dest": "stopwatch_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/stopwatch_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2530,
+      "sha256": "9fca1da75af829e002f6144c54c385a115a9dd77f0b74a0e586bc21197bc1d19"
     }
   ],
   "3d_files": [],

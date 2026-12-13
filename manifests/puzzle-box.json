@@ -1,7 +1,8 @@
 {
   "id": "puzzle-box-v1",
   "name": "Puzzle Box",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
   "setup_pattern": "Setup 1 (I2C only)",
@@ -42,10 +43,18 @@
     {
       "dest": "product.py",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/puzzle_box.py",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "required": true,
-      "size": 5699,
-      "sha256": "eb2a6593e62e5bbefb52b1412b6f3975b90a83e1db8da4d3fc9a9f706b3fcc04"
+      "size": 284,
+      "sha256": "095a48d3fa633d8a680df1b759d37aa0039f066afcc201a2179de4d6104b568c"
+    },
+    {
+      "dest": "puzzle_box_core.mpy",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/puzzle_box_core.mpy",
+      "version": "1.0.2",
+      "required": true,
+      "size": 2666,
+      "sha256": "47b6acd84796a5e6f25c8a171f35da5153b10796e13e8114d1449d9f8cccadcb"
     }
   ],
   "3d_files": [],

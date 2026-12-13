@@ -8,6 +8,8 @@
 # from brain-Pico main: a golden check that the fake brain matches noknok.py, then the logic test
 # of every catalog product (a product without a test_* function fails). Daily as well, because
 # a noknok.py change in brain-Pico can break the fake without any poc commit.
+# DEV-364 (ADR-015): every catalog product ships as a product.py stub + precompiled .mpy; the
+# step below rebuilds every .mpy from its open source and fails on any difference.
 # DEV-369: every product's `power` block must match Ecosystem power_block.py --check (a modules
 # change without regenerating the block fails), using modules.json from Ecosystem main.
 name: validate-products
@@ -48,11 +50,14 @@ jobs:
           NOKNOK_SCHEMA: _ecosystem/software/product-manifest.schema.json
       - name: dev_install.py plain error messages (DEV-271)
         run: python -I tools/test_dev_install.py
-      - name: Precompiled products match their open source (DEV-340)
+      - name: Precompiled products match their open source (DEV-340, DEV-364 / ADR-015)
+        # EVERY product: scripts/<product>.py is the stub `import <core>`, scripts/<core>.mpy is
+        # scripts/<core>.py compiled with the pinned mpy-cross 10.3.1, and <core>.py is the program in
+        # scripts/src/<product>.py. A .mpy without a source fails too.
         run: |
           curl -sSfL -o /tmp/mpy-cross https://adafruit-circuit-python.s3.amazonaws.com/bin/mpy-cross/linux-amd64/mpy-cross-linux-amd64-10.3.1.static
           chmod +x /tmp/mpy-cross
-          python -I tools/build_product_mpy.py --check --mpy-cross /tmp/mpy-cross scripts/src/smart_alarm_maxi.py smart_alarm_core
+          python -I tools/build_product_mpy.py --check-all --mpy-cross /tmp/mpy-cross
       - name: Check every product in the catalog
         run: python -I tools/validate_product.py --all --schema _ecosystem/software/product-manifest.schema.json
       - name: Power blocks are up to date (DEV-369)
