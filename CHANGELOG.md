@@ -4,6 +4,14 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Data products in the random sweep (tools, no product change) - 2026-12-13
+
+- DEV-281 - `tools/sim/test_fuzz_products.py` now also sweeps Bus Stop Board, Weather Board and Power Price Board with random
+  network failures (no WiFi, timeout, DNS, low memory, HTTP errors, HTML / cut / empty bodies, recorded answers with random
+  fields set to null / text / empty) and with no clock. Against noknok_feeds 0.3.0 Weather Board crashed on null or text values
+  from Open-Meteo (3 of 11 runs); brain-Pico noknok_feeds 0.3.1 fixes it in the library, so the products need no change
+  (all 3 pass 19 runs x 300 s plus 3 more seeds). Breaking: no.
+
 ## Display text that did not fit - 2026-12-13
 
 - DEV-278 - a new random-input sweep (`tools/sim/test_fuzz_products.py`, in CI) found three products whose Display line could be 11 characters where 10 fit at size 16, so the module cut off the last character: Spirit Level (`-62.6 +10.4` -> whole degrees from 10 degrees: `-63 +10.4`), Reaction Duel (`best 1536ms` -> `best 1.54s` from one second) and Plant Climate Monitor (`min -40.0 C` -> `lo -40.0 C`, `hi` for the maximum). spirit-level, reaction-duel and plant-climate-monitor 1.0.4. Breaking: no.

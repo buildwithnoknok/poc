@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 noknok (Christopher Houben)
-"""Random-input sweep for the 13 exploration products (DEV-278), run on the PC with fakebrain.
+"""Random-input sweep for the 13 exploration products (DEV-278) and the 3 data products (DEV-281), on the PC with fakebrain.
 
     python tools/sim/test_fuzz_products.py [path to poc repo] [--runs N] [--seconds S] [--only name]
 
@@ -11,6 +11,11 @@ mixes, each with random button taps and holds, knob turns and presses, app setti
 sensor values (extremes and missing readings). A run FAILS when the product raises (a crash on
 the brain = a strike, three = parked), stops by itself, or draws text that does not fit (fakebrain
 raises for that). The seed of every run is printed, so a failure can be replayed with --seed.
+
+The data products (Bus Stop Board, Weather Board, Power Price Board, DEV-281) run on the REAL brain library
+noknok_feeds with a fake network that switches at random times between good answers, no WiFi, timeouts,
+low memory, HTTP errors, HTML / truncated / empty bodies and recorded answers with random fields replaced by
+null, text or empty values. A product must keep running and showing something through all of it.
 """
 import os, sys, random, json, traceback
 sys.path.insert(0, os.path.dirname(__file__))
@@ -73,7 +78,62 @@ PRODUCTS = {
     "morse-tapper": ("morse_tapper.py", dict(buttons=1, display=True, buzzer=True), ()),
     "spirit-level": ("spirit_level.py", dict(buttons=1, display=True), ("msa311",)),
     "light-meter": ("light_meter.py", dict(buttons=1, knob=True, display=True), ("veml7700",)),
+    # data products (DEV-281): need brain-Pico's noknok_feeds and a fake network (FuzzNet)
+    "bus-stop-board": ("bus_stop_board.py", dict(buttons=1, display=True), ("net",)),
+    "weather-board": ("weather_board.py", dict(buttons=1, display=True), ("net",)),
+    "power-price-board": ("power_price_board.py", dict(buttons=1, display=True), ("net",)),
 }
+EPOCH_DATA = 1795159500 - 300          # 20 Nov 2026 07:20 UTC: the recorded answers are "now"
+
+
+class FuzzNet:
+    """The fake internet for the data products: mode 'good' serves the recorded answers (test_products.Net),
+    every other mode is one way the network or the server fails. `mutate` = chance that a good answer has
+    random fields replaced (null, text, empty list / object, -1, 0)."""
+    MODES = ("good", "good", "good", "mutate", "mutate", "wifi", "timeout", "lowmem", "http", "html", "cut",
+             "empty", "toobig", "dns")
+
+    def __init__(self, rnd):
+        self.rnd, self.mode, self.base, self.calls = rnd, "good", tp_.Net(), 0
+
+    def _mutate(self, o, depth=0):
+        r = self.rnd
+        if isinstance(o, dict):
+            return {k: (r.choice((None, "x", [], {}, -1, 0)) if r.random() < 0.08 else self._mutate(v, depth + 1))
+                    for k, v in o.items()}
+        if isinstance(o, list):
+            out = [(r.choice((None, "x", -1, 0)) if r.random() < 0.08 else self._mutate(v, depth + 1)) for v in o]
+            if r.random() < 0.05:
+                out = out[:r.randrange(len(out) + 1)]
+            return out
+        return o
+
+    def __call__(self, url, timeout, max_bytes):
+        import noknok_feeds as nf
+        self.calls += 1
+        m = self.mode
+        if m == "wifi":
+            raise nf.FeedError("wifi down")
+        if m == "lowmem":
+            raise nf.FeedError("low memory 30000")
+        if m == "timeout":
+            raise OSError(110)                     # ETIMEDOUT: get_json turns it into FeedError("fetch ...")
+        if m == "dns":
+            raise OSError(-2, "Name or service not known")
+        if m == "http":
+            raise nf.FeedError("http %d" % self.rnd.choice((404, 429, 500, 502, 503)))
+        if m == "toobig":
+            raise nf.FeedError("too big")
+        body = self.base(url, timeout, max_bytes)
+        if m == "html":
+            return b"<html><body>502 Bad Gateway</body></html>"
+        if m == "empty":
+            return self.rnd.choice((b"", b"{}", b"[]", b"null", b'{"results": []}'))
+        if m == "cut":
+            return body[:self.rnd.randrange(1, len(body))]
+        if m == "mutate":
+            return json.dumps(self._mutate(json.loads(body))).encode()
+        return body
 
 
 def schema(pid):
@@ -117,12 +177,22 @@ def one_run(pid, how, seed):
     fields = schema(pid)
     objs, thirdparty, unknown = [], {}, None
     for b in boards:
+        if b == "net":
+            continue
         o, attr, vals = sensors(b)
         objs.append((o, attr, vals))
+        if b == "net":
+            continue
         if b == "pir":
             unknown = {("A", 0x30): o}
         else:
             thirdparty.setdefault(b, []).append(o)
+    net = None
+    if "net" in boards:
+        nf, _ = tp_.feeds_lib()                   # the REAL noknok_feeds from brain-Pico
+        net = FuzzNet(rnd)
+        nf._http[0] = net
+        kw = dict(kw, epoch0=rnd.choice((EPOCH_DATA, EPOCH_DATA, EPOCH_DATA, 100)))   # 100 = NTP never synced
     sim = Sim(thirdparty=thirdparty, unknown=unknown, **kw)
     if how != "default":
         sim.settings.v.update({f["id"]: value(f, rnd, how) for f in fields})
@@ -142,6 +212,8 @@ def one_run(pid, how, seed):
             f = rnd.choice(fields)
             v = value(f, rnd, rnd.choice(("min", "max", "rand", "rand", "hostile")))
             sim.at(t, lambda f=f, v=v: sim.settings.app_sets(**{f["id"]: v}))
+        elif net is not None and r < 0.9:
+            sim.at(t, lambda m=rnd.choice(FuzzNet.MODES): setattr(net, "mode", m))
         elif objs:
             o, attr, vals = rnd.choice(objs)
             v = rnd.choice(vals)
@@ -160,6 +232,12 @@ def one_run(pid, how, seed):
 
 def main():
     fails = []
+    if not tp_.data_products_available():
+        for pid in [p for p in PRODUCTS if "net" in PRODUCTS[p][2]]:
+            del PRODUCTS[pid]
+        print("SKIPPED the 3 data products (brain-Pico software/noknok_feeds.py not found; set NK_BRAIN)")
+        if os.environ.get("NK_REQUIRE_BRAIN"):
+            fails.append("NK_REQUIRE_BRAIN is set but brain-Pico was not found")
     base = SEED if SEED is not None else 278
     for pid in PRODUCTS:
         if ONLY and ONLY not in pid:

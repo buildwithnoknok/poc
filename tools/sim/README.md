@@ -32,7 +32,7 @@ on the module.
 python tools/sim/test_products.py          # needs a brain-Pico clone next to poc, or:
 NK_BRAIN=<path to a brain-Pico clone> python tools/sim/test_products.py
 python tools/sim/test_fakebrain_api.py     # golden check: the fake brain matches noknok.py
-python tools/sim/test_fuzz_products.py     # random-input sweep of the 13 exploration products (DEV-278)
+python tools/sim/test_fuzz_products.py     # random-input sweep of the 13 exploration products (DEV-278) + 3 data products (DEV-281)
 ```
 
 `test_fuzz_products.py` runs each of the 13 exploration products with the defaults, every setting at its
@@ -41,6 +41,10 @@ default 4; the brain checks only a setting's type, not its range, so any LAN cli
 (default 120) of random taps, holds, knob turns, app setting changes and sensor values (extremes and
 missing readings). A run fails when the product raises, stops by itself or draws text that does not fit.
 The seed of a failing run is printed: replay it with `--seed S --only <product>`.
+The three data products (Bus Stop Board, Weather Board, Power Price Board, DEV-281) are swept too, on the REAL brain library
+`noknok_feeds` with a fake network that switches at random times between good recorded answers, no WiFi, timeouts, DNS
+failure, low memory, HTTP errors, HTML / cut / empty bodies and recorded answers with random fields replaced by null, text or
+empty values; a quarter of their runs have no clock (NTP never synced). They need brain-Pico (`NK_BRAIN`), like `test_products.py`.
 
 ```
 ```
