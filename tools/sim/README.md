@@ -32,6 +32,16 @@ on the module.
 python tools/sim/test_products.py          # needs a brain-Pico clone next to poc, or:
 NK_BRAIN=<path to a brain-Pico clone> python tools/sim/test_products.py
 python tools/sim/test_fakebrain_api.py     # golden check: the fake brain matches noknok.py
+python tools/sim/test_fuzz_products.py     # random-input sweep of the 13 exploration products (DEV-278)
+```
+
+`test_fuzz_products.py` runs each of the 13 exploration products with the defaults, every setting at its
+minimum, every setting at its maximum and random setting mixes (`--runs N`, default 4), each for `--seconds`
+(default 120) of random taps, holds, knob turns, app setting changes and sensor values (extremes and
+missing readings). A run fails when the product raises, stops by itself or draws text that does not fit.
+The seed of a failing run is printed: replay it with `--seed S --only <product>`.
+
+```
 ```
 
 **It uses the real brain library where it can.** With brain-Pico found, the constants (`BLACK`, `LANDSCAPE`, ...) come from the real `noknok.py`, and the data products use

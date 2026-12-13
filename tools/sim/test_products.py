@@ -280,7 +280,7 @@ def test_plant():
     r3 = shown(sim, "r3")
     for want in ("Happy!", "Too dark", "Too hot", "Too cold", "Sleeping", "Too bright"):
         check(want in r3, "verdict %r shown" % want)
-    check(("min 12.0 C" in shown(sim, "r1")) and ("max 31.0 C" in shown(sim, "r2")), "min / max kept")
+    check(("lo 12.0 C" in shown(sim, "r1")) and ("hi 31.0 C" in shown(sim, "r2")), "min / max kept")
     check(any(x.endswith("hours") for x in shown(sim, "r1")), "good-light page shown")
     bl = [d for (t, d) in sim.where("disp.backlight")]
     check(0.1 in bl and bl[-1] == 1.0 or 0.1 in bl, "backlight dims at night: %s" % bl)

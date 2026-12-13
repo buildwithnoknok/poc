@@ -37,6 +37,15 @@ s = c.settings
 s.defaults({"rounds_to_win": 3, "min_wait_s": 2, "max_wait_s": 6, "volume": 40, "brightness": 140})
 
 best_ms = [None]
+
+
+def best_text(ms):
+    """Best reaction time in at most 10 characters (the info line): "best 1536ms" was cut."""
+    if not ms:
+        return ""
+    if ms < 1000:
+        return "best %dms" % ms
+    return "best %.2fs" % (ms / 1000) if ms < 9995 else "best %.1fs" % (ms / 1000)
 wins = [0, 0]
 
 
@@ -145,7 +154,7 @@ def duel():
              P_HEX[w] if w is not None else 0xFF8000)
         c.sleep(2.0)
     w = 0 if wins[0] > wins[1] else 1
-    show("P%d WINS!" % (w + 1), "best %sms" % best_ms[0] if best_ms[0] else "", P_HEX[w])
+    show("P%d WINS!" % (w + 1), best_text(best_ms[0]), P_HEX[w])
     for f in (523, 659, 784, 1047):
         buzzer.note(f, 140, vol())
     t0 = time.monotonic()

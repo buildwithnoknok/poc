@@ -1,7 +1,7 @@
 {
   "id": "plant-climate-monitor-v1",
   "name": "Plant Climate Monitor",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -47,10 +47,10 @@
     {
       "dest": "plant_climate_monitor_core.mpy",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/plant_climate_monitor_core.mpy",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "required": true,
-      "size": 2893,
-      "sha256": "964800e939e2403d0942db3dc84c18c7cb4bc60276b51030cea0601e3d610f9a"
+      "size": 2891,
+      "sha256": "6935c73c6d64378a0707a0dff570f665f400459141860ec07b2d61176ecb7c0d"
     }
   ],
   "3d_files": [],

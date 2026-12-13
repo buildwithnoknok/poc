@@ -1,7 +1,7 @@
 {
   "id": "spirit-level-v1",
   "name": "Spirit Level",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -42,10 +42,10 @@
     {
       "dest": "spirit_level_core.mpy",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/spirit_level_core.mpy",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "required": true,
-      "size": 2208,
-      "sha256": "212e2949d68ee2be24396cf7b84da0a2394fc026d03208e69da8cc852f95898b"
+      "size": 2282,
+      "sha256": "1fc2bd24a52f11f8c62adf3bbdcff046a6ac17952dbc8ce1de705d2d94e81bd2"
     }
   ],
   "3d_files": [],

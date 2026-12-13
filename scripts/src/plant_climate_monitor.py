@@ -115,8 +115,8 @@ def draw():
             lamp(led)
     elif p == 1:
         d.set("title", text="Temp range", color=0xFFFFFF)
-        d.set("r1", text="--" if t_min[0] is None else "min %.1f C" % t_min[0])
-        d.set("r2", text="--" if t_max[0] is None else "max %.1f C" % t_max[0])
+        d.set("r1", text="--" if t_min[0] is None else "lo %.1f C" % t_min[0])
+        d.set("r2", text="--" if t_max[0] is None else "hi %.1f C" % t_max[0])
         d.set("r3", text="since boot", color=0x808080)
     else:
         hours = min(99.9, good_light_s[0] / 3600)

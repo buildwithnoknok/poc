@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Display text that did not fit - 2026-12-13
+
+- DEV-278 - a new random-input sweep (`tools/sim/test_fuzz_products.py`, in CI) found three products whose Display line could be 11 characters where 10 fit at size 16, so the module cut off the last character: Spirit Level (`-62.6 +10.4` -> whole degrees from 10 degrees: `-63 +10.4`), Reaction Duel (`best 1536ms` -> `best 1.54s` from one second) and Plant Climate Monitor (`min -40.0 C` -> `lo -40.0 C`, `hi` for the maximum). spirit-level, reaction-duel and plant-climate-monitor 1.0.4. Breaking: no.
+
 ## Power blocks without supply - 2026-12-13
 
 - DEV-363 - every manifest's `power` block now holds only the plain figures of its modules (`min_v`, `typ_a`, `peak_a`, `estimate`): the rounded `supply` recommendation is gone, the app works it out from `peak_a` (Ecosystem product-manifest.md, "Where rounding happens"; schema 1.3.0). Regenerated with Ecosystem `power_block.py --write`; every product and multi-file-test bumped one patch (e.g. button-light 1.0.4, smart-alarm-maxi 1.0.7, smart-lamp-maxi 1.1.5). Scripts unchanged. Breaking: no (nothing on the brain reads the block; old manifests with `supply` still validate).

@@ -23,6 +23,8 @@ zero = [0.0, 0.0]
 level_now = [None]
 s.info('tilt_x', lambda: round(tilt[0] - zero[0], 1))
 s.info('tilt_y', lambda: round(tilt[1] - zero[1], 1))
+def deg(v):
+ return '%+.1f' % v if abs(v) < 9.95 else '%+d' % round(v)
 def num(v, lo, hi, fallback):
  try:
   return max(lo, min(hi, float(v)))
@@ -54,7 +56,7 @@ def draw(x, y, ok):
  cross()
  d.fill_rect(px - BUBBLE // 2, py - BUBBLE // 2, BUBBLE, BUBBLE, 65280 if ok else 16744448)
  prev[0] = (px, py)
- d.set('read', text='%+.1f %+.1f' % (x, y), color=65280 if ok else 16777215)
+ d.set('read', text='%s %s' % (deg(x), deg(y)), color=65280 if ok else 16777215)
 def take_zero():
  zero[0], zero[1] = (tilt[0], tilt[1])
  lamp((255, 255, 255))

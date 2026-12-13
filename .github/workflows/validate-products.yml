@@ -84,3 +84,8 @@ jobs:
         env:
           NK_BRAIN: _brain
           NK_REQUIRE_BRAIN: "1"
+      - name: Random-input sweep of the 13 exploration products (DEV-278)
+        run: python -I tools/sim/test_fuzz_products.py
+        env:
+          NK_BRAIN: _brain
+          NK_REQUIRE_BRAIN: "1"

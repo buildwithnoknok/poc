@@ -1,7 +1,7 @@
 {
   "id": "reaction-duel-v1",
   "name": "Reaction Duel",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -44,10 +44,10 @@
     {
       "dest": "reaction_duel_core.mpy",
       "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/scripts/reaction_duel_core.mpy",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "required": true,
-      "size": 2598,
-      "sha256": "e1064e579c441bf79e6aea3e28dc7802a148189a8eea4ff2e4df1fc87e533424"
+      "size": 2685,
+      "sha256": "141a3bad0f5fe1ae4af67a81a73759b0b8e21e4966706da278cd7f103ca4cfa7"
     }
   ],
   "3d_files": [],
