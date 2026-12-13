@@ -86,6 +86,10 @@ def value(field, rnd, how):
     t = field.get("type")
     if t in ("slider", "number"):
         lo, hi, step = field.get("min", 0), field.get("max", 100), field.get("step", 1) or 1
+        if how == "hostile":
+            # the brain checks only the TYPE of a setting (noknok.py _check_value), not the range:
+            # any LAN client can send these, and a product that crashes on them gets parked
+            return rnd.choice((0, -1, -1000, 1e9, 0.5, lo - step, hi + step))
         if how == "min":
             return lo
         if how == "max":
@@ -136,7 +140,7 @@ def one_run(pid, how, seed):
             sim.knob_tap(t, hold=rnd.choice((0.12, 0.12, 1.3)))
         elif fields and r < 0.78:
             f = rnd.choice(fields)
-            v = value(f, rnd, rnd.choice(("min", "max", "rand")))
+            v = value(f, rnd, rnd.choice(("min", "max", "rand", "rand", "hostile")))
             sim.at(t, lambda f=f, v=v: sim.settings.app_sets(**{f["id"]: v}))
         elif objs:
             o, attr, vals = rnd.choice(objs)
@@ -160,7 +164,7 @@ def main():
     for pid in PRODUCTS:
         if ONLY and ONLY not in pid:
             continue
-        hows = ["default", "min", "max"] + ["rand"] * RUNS
+        hows = ["default", "min", "max"] + ["rand"] * RUNS + ["hostile"] * RUNS
         bad = 0
         for k, how in enumerate(hows):
             seed = base * 1000 + k

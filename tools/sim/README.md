@@ -36,7 +36,8 @@ python tools/sim/test_fuzz_products.py     # random-input sweep of the 13 explor
 ```
 
 `test_fuzz_products.py` runs each of the 13 exploration products with the defaults, every setting at its
-minimum, every setting at its maximum and random setting mixes (`--runs N`, default 4), each for `--seconds`
+minimum, every setting at its maximum, random setting mixes and out-of-range numbers (`--runs N` of each,
+default 4; the brain checks only a setting's type, not its range, so any LAN client can send `0` or `1e9`), each for `--seconds`
 (default 120) of random taps, holds, knob turns, app setting changes and sensor values (extremes and
 missing readings). A run fails when the product raises, stops by itself or draws text that does not fit.
 The seed of a failing run is printed: replay it with `--seed S --only <product>`.
