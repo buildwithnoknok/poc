@@ -4,6 +4,10 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Power blocks without supply - 2026-12-13
+
+- DEV-363 - every manifest's `power` block now holds only the plain figures of its modules (`min_v`, `typ_a`, `peak_a`, `estimate`): the rounded `supply` recommendation is gone, the app works it out from `peak_a` (Ecosystem product-manifest.md, "Where rounding happens"; schema 1.3.0). Regenerated with Ecosystem `power_block.py --write`; every product and multi-file-test bumped one patch (e.g. button-light 1.0.4, smart-alarm-maxi 1.0.7, smart-lamp-maxi 1.1.5). Scripts unchanged. Breaking: no (nothing on the brain reads the block; old manifests with `supply` still validate).
+
 ## All catalog products precompiled - 2026-12-13
 
 - DEV-364 - every catalog product now ships like Smart Alarm Maxi (ADR-015): the source moved to `scripts/src/<product>.py`, `scripts/<product>.py` is a one-line stub that imports `<product>_core.mpy` (mpy-cross 10.3.1), and the compact `<product>_core.py` sits next to it. Manifests list both files with size / sha256 and `requires: ["files"]`; each product version is bumped one patch (button-light 1.0.3, desk-guard 2.0.5, smart-lamp 2.0.2, smart-lamp-maxi 1.1.4, smart-lamp-mini 1.4.2, bus-stop-board 1.1.2, all others x.y.2). The products behave exactly as before and need less brain memory. `tools/build_product_mpy.py --all` builds every product, `--check-all` (now in the pull request check) rebuilds every `.mpy` and fails on any difference, a non-stub catalog product or a `.mpy` without source. The validator and the logic tests read the core source. Breaking: yes for brains before code.py 0.65 and apps that send only `script_url`: they install the stub alone; `requires: ["files"]` makes current apps refuse such a brain with "update the brain".

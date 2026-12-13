@@ -1,7 +1,7 @@
 {
   "id": "focus-timer-v1",
   "name": "Focus Timer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -164,5 +164,5 @@
       "label": "Now"
     }
   ],
-  "power": {"min_v": 4.75, "typ_a": 0.16, "peak_a": 0.56, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
+  "power": {"min_v": 4.75, "typ_a": 0.16, "peak_a": 0.56, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

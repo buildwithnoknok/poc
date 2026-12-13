@@ -1,7 +1,7 @@
 {
   "id": "dice-roller-v1",
   "name": "Dice Roller",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -129,5 +129,5 @@
       "label": "Last roll"
     }
   ],
-  "power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.55, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
+  "power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.55, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

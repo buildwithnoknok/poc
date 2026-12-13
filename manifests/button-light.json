@@ -1,7 +1,7 @@
 {
   "id": "button-light-v1",
   "name": "Button Light",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -55,5 +55,5 @@
     { "id": "color",      "type": "color",  "label": "Colour",     "default": "#00FF40" },
     { "id": "brightness", "type": "slider", "label": "Brightness", "min": 0, "max": 255, "step": 5, "default": 40 }
   ],
-  "power": {"min_v": 4.75, "typ_a": 0.07, "peak_a": 0.3, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
+  "power": {"min_v": 4.75, "typ_a": 0.07, "peak_a": 0.3, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

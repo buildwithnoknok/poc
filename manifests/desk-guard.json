@@ -1,7 +1,7 @@
 {
 "id":"desk-guard-v1",
 "name":"Room Guard",
-"version":"2.0.5",
+"version":"2.0.6",
 "requires":["files"],
 "author":"buildwithnoknok",
 "price":0.0,
@@ -70,5 +70,5 @@
 {"id":"alarm_s","type":"slider","label":"Siren","min":5,"max":120,"step":5,"default":20,"unit":"s","group":"Timing"},
 {"id":"volume","type":"slider","label":"Volume","min":0,"max":100,"step":5,"default":60,"unit":"%"}
 ],
-"power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.55, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: msa311, soldered_pir, tmp102, veml7700 (counted as 0 mA)"}
+"power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.55, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: msa311, soldered_pir, tmp102, veml7700 (counted as 0 mA)"}
 }

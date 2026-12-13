@@ -1,7 +1,7 @@
 {
   "id": "smart-lamp-v1",
   "name": "Smart Lamp Midi",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "author": "buildwithnoknok",
   "requires": ["files", "usb_host"],
   "price": 0.0,
@@ -70,5 +70,5 @@
       "help": "Sundown: the lamp fades to off whenever it is on. Hold the button for one second to switch." },
     { "id": "sundown_minutes", "type": "slider", "label": "Sundown fade",  "min": 5, "max": 60, "step": 5, "unit": "min", "default": 30 }
   ],
-  "power": {"min_v": 4.75, "typ_a": 0.24, "peak_a": 0.91, "supply": {"v": 5, "a": 2, "pd": "recommended"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
+  "power": {"min_v": 4.75, "typ_a": 0.24, "peak_a": 0.91, "estimate": true, "computed_from": "modules.json power, registry 2.2.0"}
 }

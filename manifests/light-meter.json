@@ -1,7 +1,7 @@
 {
   "id": "light-meter-v1",
   "name": "Light Meter",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "requires": ["files"],
   "author": "buildwithnoknok",
   "price": 0.0,
@@ -180,5 +180,5 @@
       "decimals": 1
     }
   ],
-  "power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.46, "supply": {"v": 5, "a": 1, "pd": "no"}, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: veml7700 (counted as 0 mA)"}
+  "power": {"min_v": 4.75, "typ_a": 0.15, "peak_a": 0.46, "estimate": true, "computed_from": "modules.json power, registry 2.2.0; no values for: veml7700 (counted as 0 mA)"}
 }
