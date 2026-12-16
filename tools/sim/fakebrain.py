@@ -17,7 +17,10 @@ test_fakebrain_api.py checks that every fake method exists in noknok.py with mat
 """
 import os, sys, types, ast, gc, calendar, time as _realtime, runpy
 
-__version__ = "1.3.0"   # 1.3.0 (DEV-360): every third-party type has its (maybe empty) list, like the real
+__version__ = "1.4.0"   # 1.4.0 (DEV-370): the clock is the REAL noknok_clock module (since DEV-337 it
+                        # is not in noknok.py, so the Smart Alarm test was skipped); Sim(ntp=False)
+                        # = no internet sync, manual time set via _set_rtc moves the fake wall clock
+                        # 1.3.0 (DEV-360): every third-party type has its (maybe empty) list, like the real
                         # attach(); boards without an ID (Sim(unknown=...)) and tp.assign()
                         # 1.2.1 (DEV-339): follows noknok.py 1.41 - no Clock / c.clock when the brain has none
                         # 1.2.0 (DEV-297): noknok LEDs 8x (Sim(leds=True)), LEDs 16x status() with the
@@ -64,6 +67,23 @@ def _load_real():
 
 
 REAL_CONSTANTS, RealClock, REAL_VERSION = _load_real()
+NOKNOK_CLOCK_PY = os.path.join(BRAIN, "software", "noknok_clock.py")
+
+
+def _load_clock_module():
+    """A FRESH copy of the real noknok_clock module (brain-Pico 1.0.0+, DEV-296/337), or None."""
+    if not os.path.isfile(NOKNOK_CLOCK_PY):
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("noknok_clock", NOKNOK_CLOCK_PY)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# noknok.py 1.41+: the clock lives in noknok_clock (the product imports it; noknok.py has no Clock,
+# so the fake noknok module gets none either - test_fakebrain_api checks that).
+HAS_CLOCK_MODULE = os.path.isfile(NOKNOK_CLOCK_PY)
 
 
 class _Status:
@@ -381,7 +401,7 @@ class FakeConductor:
         self.settings = s.settings
         self.picohub = None
         self.role = {}
-        if s.clock:                          # c.clock only where the brain has it (noknok.py 1.40; gone in 1.41)
+        if RealClock and s.clock:            # c.clock only where noknok.py has it (1.40; gone in 1.41)
             setattr(self, "clock", s.clock)  # the REAL noknok.Clock on the fake clock
         for name, lst in s.thirdparty.items():
             setattr(self, name, lst)
@@ -416,7 +436,7 @@ def shared_clock():
 
 class Sim:
     def __init__(self, buttons=0, knob=False, display=False, buzzer=False, leds16=False, leds=False,
-                 thirdparty=None, epoch0=None, unknown=None):
+                 thirdparty=None, epoch0=None, unknown=None, ntp=True):
         self.epoch0 = epoch0      # wall clock (UTC epoch) at sim time 0; None = leave time.time alone
         self.now = 0.0
         self.log = []
@@ -428,7 +448,9 @@ class Sim:
         self.leds16 = FakeLeds16(self) if leds16 else None
         self.leds = FakeLeds(self) if leds else None          # noknok LEDs 8x
         self.settings = FakeSettings()
+        self.ntp = ntp            # DEV-370: False = the brain never synced over the internet
         self.clock = RealClock() if RealClock else None   # c.clock: real zone + summer-time code
+                                                          # (rebuilt in run() once the fake time runs)
         self.thirdparty = thirdparty or {}
         self.unknown = unknown or {}      # {(bus, address): object}: boards without an ID (the PIR)
         self.end = 0
@@ -489,11 +511,16 @@ class Sim:
         if RealClock:
             fake.Clock = RealClock
             fake.clock = shared_clock
+        ck_mod = _load_clock_module()
         tp = types.ModuleType("noknok_thirdparty")
         tp.attach = fake_attach
         tp.assign = fake_assign
-        saved = {k: sys.modules.get(k) for k in ("noknok", "noknok_thirdparty")}
+        saved = {k: sys.modules.get(k) for k in ("noknok", "noknok_thirdparty", "noknok_clock")}
         sys.modules["noknok"], sys.modules["noknok_thirdparty"] = fake, tp
+        if ck_mod is not None:
+            sys.modules["noknok_clock"] = ck_mod
+        else:
+            sys.modules.pop("noknok_clock", None)        # brain without it: the product's ImportError path
         real = (_realtime.monotonic, _realtime.sleep, _realtime.time, _realtime.localtime, _realtime.mktime)
         had_mem_free = hasattr(gc, "mem_free")
         if not had_mem_free:
@@ -506,6 +533,15 @@ class Sim:
         # UTC in CI) and pass or fail depending on where it runs.
         _realtime.localtime = lambda t=None: _realtime.gmtime(_realtime.time() if t is None else t)
         _realtime.mktime = lambda tt: float(calendar.timegm(tuple(tt)[:6] + (0, 0, 0)))
+        if ck_mod is not None:                          # the real noknok_clock on the fake time
+            sim = self
+            def _set_rtc(utc):                          # a manual set moves the fake wall clock
+                sim.epoch0 = utc - sim.now
+            ck_mod._set_rtc = _set_rtc
+            synced = self.ntp and (self.epoch0 or 0) > ck_mod.Clock.VALID_AFTER
+            self.clock = ck_mod.Clock(synced_at=0.0 if synced else None, now=0.0)
+            ck_mod._clock = self.clock
+            ck_mod.clock = lambda: sim.clock
         try:
             try:
                 runpy.run_path(path, run_name="__main__")
