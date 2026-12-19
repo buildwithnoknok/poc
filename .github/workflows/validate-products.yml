@@ -52,10 +52,10 @@ jobs:
         run: python -I tools/test_dev_install.py
       - name: Precompiled products match their open source (DEV-340, DEV-364 / ADR-015)
         # EVERY product: scripts/<product>.py is the stub `import <core>`, scripts/<core>.mpy is
-        # scripts/<core>.py compiled with the pinned mpy-cross 10.3.1, and <core>.py is the program in
+        # scripts/<core>.py compiled with the pinned mpy-cross 11.0.0 (DEV-357), and <core>.py is the program in
         # scripts/src/<product>.py. A .mpy without a source fails too.
         run: |
-          curl -sSfL -o /tmp/mpy-cross https://adafruit-circuit-python.s3.amazonaws.com/bin/mpy-cross/linux-amd64/mpy-cross-linux-amd64-10.3.1.static
+          curl -sSfL -o /tmp/mpy-cross https://adafruit-circuit-python.s3.amazonaws.com/bin/mpy-cross/linux-amd64/mpy-cross-linux-amd64-11.0.0.static
           chmod +x /tmp/mpy-cross
           python -I tools/build_product_mpy.py --check-all --mpy-cross /tmp/mpy-cross
       - name: Check every product in the catalog

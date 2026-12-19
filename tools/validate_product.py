@@ -487,7 +487,7 @@ def file_digest(name, data):
     return len(data), hashlib.sha256(data).hexdigest()
 
 
-MPY_HEADER = b"C\x06"     # DEV-340: .mpy format 6 = mpy-cross 10.3.1 / CircuitPython 10.x (see DEV-347)
+MPY_HEADER = b"C\x06"     # DEV-340: .mpy format 6 = mpy-cross 11.0.0 and 10.3.1 / CircuitPython 11.x and 10.x (see DEV-347, DEV-357)
 
 
 def dest_problem(dest):
@@ -531,11 +531,11 @@ def check_files(m, rep, bytes_for):
             rep.error("files", "%s: size / sha256 in the manifest do not match the file. Run "
                                "python tools/validate_product.py --fix-hashes ..." % dest)
         if dest.endswith(".mpy"):
-            # DEV-340: only the .mpy format the brain's CircuitPython loads (mpy-cross 10.3.1 =
-            # format 6, CircuitPython 10.x). Another format would fail the install on the brain.
+            # DEV-340: only the .mpy format the brain's CircuitPython loads (mpy-cross 11.0.0 =
+            # format 6, CircuitPython 11.x and 10.x). Another format would fail the install on the brain.
             if data[:2] != MPY_HEADER:
-                rep.error("files", "%s: .mpy format %r, the brain (CircuitPython 10.x) loads %r: build "
-                                   "it with tools/build_product_mpy.py (mpy-cross 10.3.1)"
+                rep.error("files", "%s: .mpy format %r, the brain (CircuitPython 11.x) loads %r: build "
+                                   "it with tools/build_product_mpy.py (mpy-cross 11.0.0)"
                           % (dest, bytes(data[:2]), MPY_HEADER))
             src = dest[:-4] + ".py"
             sname, sdata = bytes_for(dict(f, dest=src, url=str(f.get("url", ""))[:-4] + ".py"))

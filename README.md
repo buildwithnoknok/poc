@@ -29,7 +29,7 @@ loaded without that step. So each product has four files:
 |---|---|
 | `scripts/src/<product>.py` | the source with comments - **the only file you write and edit** |
 | `scripts/<product>_core.py` | generated compact copy (no comments / docstrings); the `.mpy` is compiled from exactly this file |
-| `scripts/<product>_core.mpy` | what the brain runs (mpy-cross 10.3.1, format 6, CircuitPython 10.x) |
+| `scripts/<product>_core.mpy` | what the brain runs (mpy-cross 11.0.0, format 6, CircuitPython 11.x and 10.x) |
 | `scripts/<product>.py` | generated one-line stub `import <product>_core`, installed on the brain as `product.py` |
 
 Smart Alarm Maxi keeps its older core name `smart_alarm_core`. Build every product, then write the
@@ -42,9 +42,9 @@ python tools/validate_product.py --fix-hashes --all
 
 The manifest lists the stub (`dest: product.py`) and the `.mpy` (`dest: <product>_core.mpy`) in
 `files[]`, with `requires: ["files"]` (brains before code.py 0.65 cannot install two files). The
-tool needs mpy-cross 10.3.1: set `NK_MPY_CROSS` or pass `--mpy-cross` (downloads: the CircuitPython
+tool needs mpy-cross 11.0.0 (the brain's CircuitPython; 10.3.1 gives the same bytes and is accepted): set `NK_MPY_CROSS` or pass `--mpy-cross` (downloads: the CircuitPython
 S3 bucket, `bin/mpy-cross/`). The pull request check runs `build_product_mpy.py --check-all`: it
-rebuilds every `.mpy` from the committed source with the official mpy-cross 10.3.1 and fails if a
+rebuilds every `.mpy` from the committed source with the official mpy-cross 11.0.0 and fails if a
 single byte differs, if a catalog product's `product.py` is not such a stub, or if a `.mpy` has no
 source. So the shipped file is always the open source you can read. The logic tests in `tools/sim/`
 run the `_core.py` copy.
@@ -86,7 +86,7 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
   request you agree to that.
 - **Write `scripts/src/<name>.py` only** (and the manifest). You may leave the `.mpy`, the
   compact copy and the stub to the reviewer, who runs `tools/build_product_mpy.py --all` before
-  merging; if you have mpy-cross 10.3.1, run it yourself (see "Precompiled products" above).
+  merging; if you have mpy-cross 11.0.0, run it yourself (see "Precompiled products" above).
 - **Check first:** `python tools/validate_product.py <your-product-id>` (Python 3, nothing to
   install) must show no ERROR. The same check runs on your pull request.
 - **Try it on your own brain before publishing:** set the brain up with the app (any product),

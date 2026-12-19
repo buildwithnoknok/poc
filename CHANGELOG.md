@@ -4,6 +4,13 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Product build on mpy-cross 11.0.0 (tools, no product change) - 2026-12-19
+
+- DEV-357 - the brain is pinned to CircuitPython 11.0.0 (D-044), so the product precompile follows: CI
+  (validate-products) now rebuilds every `.mpy` with the official Linux mpy-cross 11.0.0, and
+  `tools/build_product_mpy.py` expects 11.0.0 (10.3.1 is still accepted: same mpy v6.3, byte-identical output, so
+  no `.mpy` file changes). README and `validate_product.py` messages name 11.0.0. Breaking: no.
+
 ## smart-alarm-maxi 1.1.0, fakebrain 1.4.0 - 2026-12-16
 
 - DEV-370 - Smart Alarm Maxi: menu entry "Clock" sets the time by hand (1-min steps, fast turn 10 min), with or without WiFi. A time set by hand is always accepted and kept by the brain as an offset to internet time (for example 2 minutes ahead on purpose): it survives internet syncs and, with WiFi, power cuts. It shows in AMBER digits and the app's info row says "(set by hand, +2 min)"; turning the clock back to the internet time makes it white again. The product also tells the clock its time zone, so the app's "Set time" uses the same zone. Needs brain noknok_clock 1.2.0; older brains show "Update brain" and keep working as before. Manual text (`controls[]`) and the clock help updated. `tools/sim/fakebrain.py` 1.4.0 runs the REAL `noknok_clock` module (the Smart Alarm logic test had been skipped since noknok.py 1.41 moved the clock out, DEV-337, and runs again), `Sim(ntp=False)` for brains without internet. +3 scenarios in `test_products.py`. Breaking: no.

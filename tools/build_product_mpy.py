@@ -20,14 +20,15 @@ How a product uses it (manifest files[] lists three things, the brain installs t
       -> fails unless (a) the committed scripts/smart_alarm_core.py is the same program as the source
          (AST compare, independent of the Python version) and (b) mpy-cross turns that committed .py
          into exactly the committed .mpy, byte for byte. So the open source and the shipped file
-         cannot drift. CI (validate-products) runs it with the official Linux mpy-cross 10.3.1.
+         cannot drift. CI (validate-products) runs it with the official Linux mpy-cross 11.0.0.
 
-Format: mpy-cross 10.3.1 writes .mpy format 6 (header "C" 0x06), which CircuitPython 10.x loads.
+Format: mpy-cross 11.0.0 writes .mpy format 6 (header "C" 0x06), which CircuitPython 11.x and 10.x load.
 The brain's installer compares the header with its own .mpy files and refuses another format, so a
 CircuitPython upgrade with a new format fails the product switch loudly (the old product stays);
 rebuild the .mpy with the matching mpy-cross then. Policy question: DEV-347.
 
-mpy-cross MUST be 10.3.1 (the CircuitPython on the Pico). Set NK_MPY_CROSS or pass --mpy-cross.
+mpy-cross MUST be 11.0.0, the CircuitPython pinned on the brain (DEV-357 / D-044). 10.3.1 is still
+accepted: it writes byte-identical files for this code (same mpy v6.3). Set NK_MPY_CROSS or pass --mpy-cross.
 -O1 -s <name>.py: same flags as the brain build (no host path in the file, byte-identical rebuilds).
 
 DEV-364 (ADR-015): EVERY catalog product ships this way. The maker / reviewer edits
@@ -51,13 +52,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import compact_product  # noqa: E402
 
-DEFAULT_CROSS = os.path.expanduser("~/noknok/tools/mpy-cross/mpy-cross-10.3.1.exe")
+CROSS_VERSIONS = ("11.0.0", "10.3.1")     # the pin first; 10.3.1 = same bytes (DEV-357)
+_CROSS_DIR = os.path.expanduser("~/noknok/tools/mpy-cross")
+DEFAULT_CROSS = next((p for p in (os.path.join(_CROSS_DIR, "mpy-cross-%s.exe" % v) for v in CROSS_VERSIONS)
+                      if os.path.exists(p)), os.path.join(_CROSS_DIR, "mpy-cross-11.0.0.exe"))
 
 
 def cross_check(cross):
     out = subprocess.run([cross, "--version"], capture_output=True, text=True).stdout
-    if "10.3.1" not in out:
-        raise SystemExit("mpy-cross must be 10.3.1, found: %s" % out.strip())
+    if not any("CircuitPython %s " % v in out for v in CROSS_VERSIONS):
+        raise SystemExit("mpy-cross must be %s, found: %s" % (" or ".join(CROSS_VERSIONS), out.strip()))
 
 
 def compile_lf(py, name, out, cross):
@@ -126,7 +130,7 @@ def check_one(src, name, outdir, cross):
         out = os.path.join(tmp, name + ".mpy")
         compile_lf(have_py, name, out, cross)
         if open(out, "rb").read() != open(have_mpy, "rb").read():
-            return ("%s was not built from %s with mpy-cross 10.3.1: run build_product_mpy.py"
+            return ("%s was not built from %s with mpy-cross 11.0.0: run build_product_mpy.py"
                     % (have_mpy, have_py))
     return None
 
@@ -171,7 +175,8 @@ def check_all(scripts, cross):
         print("FAIL " + b)
     if bad:
         raise SystemExit("%d problem(s): the shipped .mpy files do not match their open source" % len(bad))
-    print("ok: %d products, every .mpy is its open source compiled with mpy-cross 10.3.1" % len(cores))
+    print("ok: %d products, every .mpy is its open source compiled with mpy-cross %s"
+          % (len(cores), " or ".join(CROSS_VERSIONS)))
 
 
 def main():
