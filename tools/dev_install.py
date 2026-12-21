@@ -15,7 +15,8 @@ it keeps the product it had.
 The manifest's files[] product.py "url" must be a raw https URL the brain can reach (your
 fork on GitHub, a branch). The brain installs only from the published poc repo unless its
 settings.toml names your source: NOKNOK_DEV_SOURCES = "https://raw.githubusercontent.com/<you>/"
-(DEV-120). A product with more than one file needs --manifest as the raw https URL: the brain
+(DEV-120), and since code.py 0.81 only with NOKNOK_APP_CONTROLS = 1 there (DEV-356).
+A product with more than one file needs --manifest as the raw https URL: the brain
 reads the manifest itself and installs every file, checked against its size and sha256. The validator (tools/validate_product.py) runs
 first; with ERRORs nothing is sent (--skip-check only for your own experiments).
 
@@ -158,6 +159,12 @@ def _main(argv=None):
         print("The brain installs only from the published poc repo. To test from your fork, "
               "add this line to the brain's settings.toml (USB drive visible) and restart it:")
         print('  NOKNOK_DEV_SOURCES = "%s"' % source)
+        return 1
+    if reply.get("error") == "controls off":
+        print("The brain does not accept a product over the network. Add this line to its "
+              "settings.toml (USB drive visible) and restart it:")
+        print("  NOKNOK_APP_CONTROLS = 1")
+        print("Anyone on the same WiFi can then change its product; set it back to 0 when done.")
         return 1
     if not reply.get("accepted"):
         print("The brain refused: %s" % json.dumps(reply))

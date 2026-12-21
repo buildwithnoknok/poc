@@ -4,6 +4,11 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools (dev_install) - 2026-12-21
+
+- DEV-356 - `tools/dev_install.py` says what to do when the brain answers `controls off`: brain software 0.81 and newer
+  takes a product over the network only with `NOKNOK_APP_CONTROLS = 1` in its `settings.toml`. Breaking: no.
+
 ## Product build on mpy-cross 11.0.0 (tools, no product change) - 2026-12-19
 
 - DEV-357 - the brain is pinned to CircuitPython 11.0.0 (D-044), so the product precompile follows: CI
