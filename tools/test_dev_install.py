@@ -23,7 +23,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dev_install  # noqa: E402
 
-MANIFEST = os.path.join(HERE, "..", "manifests", "button-light.json")
+MANIFEST = "https://raw.githubusercontent.com/buildwithnoknok/poc/main/manifests/button-light.json"
+LOCAL = os.path.join(HERE, "..", "manifests", "button-light.json")
+_load = dev_install.load_manifest
+dev_install.load_manifest = lambda src: _load(LOCAL if src == MANIFEST else src)   # offline
 
 
 def free_port():
@@ -85,9 +88,14 @@ class DevInstallErrors(unittest.TestCase):
         self.assertIn("HTTP 404", text)
 
     def test_manifest_missing(self):
-        code, text = self.run_tool("--manifest", "no/such/manifest.json", "--brain", "x")
+        code, text = self.run_tool("--manifest", "https://no-such-host.invalid/m.json", "--brain", "x")
         self.assertEqual(code, 2)
         self.assertIn("Cannot read the manifest", text)
+
+    def test_local_file_refused(self):                  # DEV-365
+        code, text = self.run_tool("--manifest", LOCAL, "--brain", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("raw https URL", text)
 
 
 if __name__ == "__main__":

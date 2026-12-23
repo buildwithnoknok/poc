@@ -4,6 +4,12 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools (dev_install) - 2026-12-23
+
+- DEV-365 - `tools/dev_install.py` takes only the raw https URL of a pushed manifest, no local file any more: brain software
+  0.87 installs nothing without a manifest it can read itself, and refuses a file without `size` and `sha256`
+  (`--fix-hashes` fills them in). The catalog is unchanged: all 24 products have both. Breaking: yes, for calls with a local file.
+
 ## tools (dev_install) - 2026-12-21
 
 - DEV-356 - `tools/dev_install.py` says what to do when the brain answers `controls off`: brain software 0.81 and newer

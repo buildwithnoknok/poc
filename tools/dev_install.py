@@ -5,19 +5,19 @@
 
 For makers testing their product before they open a pull request. The brain must already
 be set up with the noknok app (any product) and be on your home WiFi. This sends the same
-"product switch" the app sends: the brain downloads your product.py from the URL in your
-manifest, checks that it compiles, and restarts into it. If the download or compile fails,
-it keeps the product it had.
+"product switch" the app sends: the brain reads your manifest from its URL, downloads every
+file in it, checks each one (size, sha256, compiles) and restarts into the product. If
+anything fails, it keeps the product it had.
 
-  python tools/dev_install.py --manifest my-light.json --brain 192.168.1.42
   python tools/dev_install.py --manifest https://raw.githubusercontent.com/<you>/poc/<branch>/manifests/my-light.json --brain noknok-ab12.local
 
 The manifest's files[] product.py "url" must be a raw https URL the brain can reach (your
 fork on GitHub, a branch). The brain installs only from the published poc repo unless its
 settings.toml names your source: NOKNOK_DEV_SOURCES = "https://raw.githubusercontent.com/<you>/"
 (DEV-120), and since code.py 0.81 only with NOKNOK_APP_CONTROLS = 1 there (DEV-356).
-A product with more than one file needs --manifest as the raw https URL: the brain
-reads the manifest itself and installs every file, checked against its size and sha256. The validator (tools/validate_product.py) runs
+--manifest is the raw https URL of your PUSHED manifest (DEV-365, brain code.py 0.87): the brain
+reads it itself and refuses a file without size and sha256 (fill them in with
+python tools/validate_product.py --fix-hashes <folder or id>, then push). The validator (tools/validate_product.py) runs
 first; with ERRORs nothing is sent (--skip-check only for your own experiments).
 
 Standard library only. To go back: install a published product with the app (or run this
@@ -117,6 +117,10 @@ def _main(argv=None):
     ap.add_argument("--skip-check", action="store_true", help="do not run the validator")
     a = ap.parse_args(argv)
 
+    if not a.manifest.startswith("https://"):           # DEV-365: the brain must read it too
+        print("Give --manifest as the raw https URL of your pushed manifest: the brain reads it "
+              "itself to check every file.")
+        return 2
     try:
         m = load_manifest(a.manifest)
     except (OSError, ValueError) as e:                  # DEV-271: missing file, bad URL, not JSON
@@ -145,14 +149,8 @@ def _main(argv=None):
     args = {"script_url": script, "product_id": m.get("id", ""),
             "module_firmware": m.get("module_firmware", {}), "config_defaults": defaults,
             "requires": sorted(vp.effective_requires(m))}
-    # DEV-120: with the manifest's own URL the brain (code.py 0.65+) installs every files[]
-    # entry, checked against size + sha256. A local manifest file: product.py only.
-    if a.manifest.startswith("https://"):
-        args["manifest_url"] = a.manifest
-    elif len(m.get("files", [])) > 1:
-        print("This product has more than one file: give --manifest as the raw https URL of "
-              "the pushed manifest, so the brain can read it.")
-        return 2
+    # The brain reads the manifest itself and checks every file against size + sha256.
+    args["manifest_url"] = a.manifest
     reply = call_brain(a.brain, "provision", args)
     if reply.get("reason") == "source_not_allowed":
         source = "/".join(str(reply.get("url", "")).split("/")[:5]) + "/"
