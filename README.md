@@ -95,6 +95,8 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
   (brain software 0.81 and newer). Nothing is published; the app's catalog is not touched.
 - **How:** fork this repo, add your files, open a pull request. The template asks for what
   we need. Without GitHub, use the upload page (coming, DEV-258).
+- **Signature:** a second check, `signatures`, compares every product with its signature file. You do not sign:
+  noknok signs a product after the review. Today a missing signature is only a warning.
 - **Review and publishing:** automatic checks first, then a person from the noknok team
   reads the script (it runs on customers' devices). Only the noknok org account merges.
   **Merged to `main` = published**: the app reads `main`, so the product appears in every

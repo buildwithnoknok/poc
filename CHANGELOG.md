@@ -4,6 +4,12 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Signature check (CI, no product change) - 2026-12-24
+
+- DEV-401 - new check `signatures` on every pull request and push: does each product match its signature
+  (`manifests/<product>.json.sig`)? No product is signed yet, so a missing signature is only a warning. A wrong one
+  fails. Tool: brain-Pico `tools/signing/ci_verify.py`. Breaking: no.
+
 ## tools (dev_install) - 2026-12-23
 
 - DEV-365 - `tools/dev_install.py` takes only the raw https URL of a pushed manifest, no local file any more: brain software

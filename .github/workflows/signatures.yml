@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# DEV-401 (ADR-018): is every catalog product signed by noknok, and does it still match its signature?
+# The check is brain-Pico tools/signing/ci_verify.py: the same code and public keys as on the brain.
+# MODE report:   a missing signature is a warning. Until the real keys exist.
+# MODE required: a missing signature fails. Switch when every product is signed.
+# A wrong signature fails in both modes. This job holds no key: signing is done by hand, offline.
+# Daily as well, because the public keys can change without a poc commit.
+name: signatures
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "31 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MODE: report
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: buildwithnoknok/brain-Pico
+          path: _brain
+          sparse-checkout: |
+            software/noknok_signed.py
+            software/noknok_sigverify.py
+            tools/signing/ci_verify.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4          # software/keys.json exists only after a key was replaced
+        with:
+          repository: buildwithnoknok/Ecosystem
+          path: _ecosystem
+          sparse-checkout: |
+            software/keys.json
+            software/keys.json.sig
+          sparse-checkout-cone-mode: false
+      - run: python3 -I _brain/tools/signing/ci_verify.py products . --mode "$MODE" --ecosystem _ecosystem
