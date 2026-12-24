@@ -1,6 +1,6 @@
 {
   "id": "stopwatch-v1",
-  "name": "Stopwatch",
+  "name": "CI test Stopwatch",
   "version": "1.0.3",
   "requires": ["files"],
   "author": "buildwithnoknok",
