@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: buildwithnoknok/brain-Pico
           path: _brain
@@ -36,7 +36,7 @@ jobs:
             software/noknok_sigverify.py
             tools/signing/ci_verify.py
           sparse-checkout-cone-mode: false
-      - uses: actions/checkout@v4          # software/keys.json exists only after a key was replaced
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0, software/keys.json exists only after a key was replaced
         with:
           repository: buildwithnoknok/Ecosystem
           path: _ecosystem
