@@ -7,8 +7,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 A noknok product is a CircuitPython program. **CircuitPython has no sandbox**: a product that runs on a
 brain can do what the brain can do. It could read the saved WiFi password and the brain's setup code, and it
-could send them somewhere. This review, and the signature that follows it, are what protects a customer.
-So every new product **and every new version** is read by a person before it is signed and published.
+could send them somewhere. Today this review is what protects a customer. Signing the reviewed files, so that
+a brain accepts only those, follows later: nothing is signed yet.
+So every new product **and every new version** is read by a person before it is published.
 
 ## 1. Run the automatic checks
 
@@ -48,13 +49,12 @@ For every `REVIEW` line, write down why it is there and why it is fine (a pull r
 | Does it hide what it does (odd encodings, long unreadable strings, names built from pieces)? Ask the maker to write it plainly, or do not publish. | (read for it) |
 | Does it do what its description says, and nothing else? | (read for it) |
 
-If you are not sure what a piece of code does, **do not sign the product**. Ask the maker.
+If you are not sure what a piece of code does, **do not publish the product**. Ask the maker.
 
 ## 4. After publishing
 
-A changed file is a new review: the signature covers the exact files. A product that turns out to do harm is
-removed from `manifests/catalog.json` at once; see the contact on
-[buildwithnoknok.github.io/safety-and-license](https://buildwithnoknok.github.io/safety-and-license/).
+A changed file is a new review. A product that turns out to do harm is removed from
+`manifests/catalog.json` at once. Found one? Write to [help@noknok.app](mailto:help@noknok.app).
 
 ## Test fixture
 
