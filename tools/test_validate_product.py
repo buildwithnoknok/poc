@@ -282,6 +282,54 @@ class ValidatorTest(unittest.TestCase):
         self.assertEqual(rep.errors, [])
         self.assertTrue(any("wifi" in m for _, m in rep.warnings))
 
+    # --- DEV-403: review flags (a person looks; never a refusal) ---------------------------
+    def assertFlag(self, rep, check, words):
+        self.assertTrue(any(c == check and words in m for c, m in rep.flags),
+                        "no [%s] flag with %r in %r" % (check, words, rep.flags))
+
+    def test_clean_product_has_no_flags(self):
+        self.assertEqual(self.folder().flags, [])
+
+    def test_review_fixture_is_flagged_but_passes(self):
+        rep = vp.validate_folder(os.path.join(HERE, "fixtures", "review-flags"), self.schema)
+        self.assertEqual(rep.errors, [])
+        self.assertFlag(rep, "secrets", "wifi.json")
+        self.assertFlag(rep, "files", "opens a file")
+        self.assertFlag(rep, "store", ".store")
+        self.assertFlag(rep, "network", "collector.example.invalid")
+        self.assertFlag(rep, "network", "get_json")
+
+    def test_review_flags(self):
+        for line, check, words in (
+                ("import microcontroller\nx = microcontroller.nvm[0]", "store", ".nvm"),
+                ("import noknok\nnoknok.store().get('wifi')", "store", ".store"),
+                ("from noknok import store", "store", "imports store"),
+                ("import noknok_secret", "brain", "noknok_secret"),
+                ("import sys\nm = sys.modules", "brain", "sys.modules"),
+                ("x = c._hidden", "brain", "._hidden"),
+                ("x = getattr(c, 'sto' + 're')", "brain", "computed name"),
+                ("import noknok\nnoknok.write_atomic('a', 'b')", "files", "write_atomic"),
+                ("P = '/data/x'", "secrets", "/data"),
+                ("import socketpool\nU = 'https://evil.example/x'", "network", "evil.example"),
+                ("U = 'http://' + 'x'", "network", "at run time"),
+                ("from noknok_feeds import departures\nf = departures", "network",
+                 "transport.opendata.ch")):
+            with self.subTest(line=line):
+                self.assertFlag(self.folder(script=GOOD_SCRIPT + line + "\n"), check, words)
+
+    def test_declared_hosts_are_not_flagged(self):
+        s = GOOD_SCRIPT + "import noknok_feeds as nf\nf = nf.weather\n"
+        m = self.with_(needs=["internet"],
+                       network=["api.open-meteo.com", "geocoding-api.open-meteo.com"])
+        self.assertEqual(self.folder(manifest=m, script=s).flags, [])
+        m["network"] = ["api.open-meteo.com"]
+        self.assertFlag(self.folder(manifest=m, script=s), "network", "geocoding-api")
+        del m["network"]
+        self.assertFlag(self.folder(manifest=m, script=s), "network", 'no "network" list')
+
+    def test_flags_reach_into_the_mpy_source(self):
+        self.assertFlag(self.stub_product(GOOD_SCRIPT + "P = 'wifi.json'\n"), "secrets", "core.py")
+
     # --- the real catalog -------------------------------------------------------------------
     def test_existing_products_pass(self):
         with open(os.path.join(ROOT, "manifests", "catalog.json"), encoding="utf-8") as f:

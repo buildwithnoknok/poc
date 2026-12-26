@@ -26,6 +26,7 @@
       "min": "2.1.0"
     }
   },
+  "network": ["transport.opendata.ch"],
   "files": [
     {
       "dest": "product.py",

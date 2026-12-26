@@ -26,6 +26,7 @@
       "min": "2.1.0"
     }
   },
+  "network": ["api.energy-charts.info"],
   "files": [
     {
       "dest": "product.py",

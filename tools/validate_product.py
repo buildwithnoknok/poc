@@ -15,7 +15,7 @@ Usage (from the poc repo root):
   Options: --schema PATH (product-manifest.schema.json; default: ../Ecosystem/software/,
            then a cached download), --json (machine-readable report, used by DEV-258).
 
-Exit code 0 = no errors (warnings are for the human reviewer), 1 = errors, 2 = cannot run.
+Exit code 0 = no errors (warnings and REVIEW flags are for the human reviewer), 1 = errors, 2 = cannot run.
 
 Checks
   manifest   JSON, the open schema (Ecosystem software/product-manifest.schema.json),
@@ -30,6 +30,11 @@ Checks
              no hard-coded secrets, no dynamic imports or code from strings (__import__,
              importlib, builtins, exec, eval, compile; DEV-270).
              wifi / noknok_rpc imports and web addresses = warnings.
+  review     DEV-403: CircuitPython has no sandbox, so a person reads every product. REVIEW lines
+             point at what that person must look at (WiFi password file, Store, nvm, brain
+             internals, files, internet addresses the manifest does not list in `network`).
+             A flag is not a refusal: it never changes the exit code. It also cannot catch
+             everything, so the whole source is still read: see docs/product-review.md.
   image      optional; if given: WebP, 640 x 640 px, at most 60 KB
   licence    submission folder: README.md must say the script is MIT and the manifest and
              picture CC BY-SA 4.0 (in the repo the PR template + LICENSE cover it)
@@ -79,6 +84,25 @@ SECRET_RE = re.compile(r"(password|passwd|api[_-]?key|secret|token)\s*[=:]\s*['\
 URL_RE = re.compile(r"https?://", re.I)
 FEEDS_IMPORT_RE = re.compile(r"^\s*(?:import|from)\s+noknok_feeds\b", re.M)
 
+# DEV-403: review flags. Brain modules a product normally uses; every other noknok module is
+# brain internals (setup, updates, pairing, saved passwords).
+PRODUCT_MODULES = {"noknok", "noknok_feeds", "noknok_clock", "noknok_thirdparty", "noknok_usb",
+                   "noknok_rpc"}
+BRAIN_INTERNAL_FILES = ("code", "boot", "safemode")
+NETWORK_MODULES = ("wifi", "socketpool", "socket", "ssl", "adafruit_requests",
+                   "adafruit_httpserver")
+# The hosts each noknok_feeds provider contacts (brain-Pico software/noknok_feeds.py)
+FEED_HOSTS = {"departures": ("transport.opendata.ch",),
+              "weather": ("geocoding-api.open-meteo.com", "api.open-meteo.com"),
+              "geocode": ("geocoding-api.open-meteo.com",),
+              "power_price": ("api.energy-charts.info",)}
+HOST_RE = re.compile(r"(?:https?|wss?|mqtts?|ftp)://([A-Za-z0-9.-]*)", re.I)
+# Text in the code that points at files or keys holding secrets
+SENSITIVE_TEXT = {"wifi.json": "the file with the saved WiFi password",
+                  "setup_code": "the brain's setup code",
+                  "/data": "the brain's data folder (WiFi details, settings, installed product)"}
+ESCAPE_ATTRS = {"__dict__", "__globals__", "__subclasses__", "__class__", "__code__"}
+
 # DEV-120: what the brain installs from files[] (same rules as brain-Pico noknok_install.py)
 FILES_MAX = 8
 FILES_MAX_BYTES = 128 * 1024
@@ -96,6 +120,9 @@ BRAIN_MODULES = set(("os sys time gc json math random struct re array binascii h
 class Report:
     def __init__(self, name):
         self.name, self.errors, self.warnings = name, [], []
+        self.flags = []          # DEV-403: things a person must look at (never a refusal)
+        self.hosts = {}          # host name -> where the code names it
+        self.online = None       # where the code first shows that it uses the network
 
     def error(self, check, msg):
         self.errors.append((check, msg))
@@ -103,10 +130,15 @@ class Report:
     def warn(self, check, msg):
         self.warnings.append((check, msg))
 
+    def flag(self, check, msg):
+        if (check, msg) not in self.flags:
+            self.flags.append((check, msg))
+
     def as_dict(self):
         return {"product": self.name, "ok": not self.errors,
                 "errors": [{"check": c, "message": m} for c, m in self.errors],
-                "warnings": [{"check": c, "message": m} for c, m in self.warnings]}
+                "warnings": [{"check": c, "message": m} for c, m in self.warnings],
+                "review": [{"check": c, "message": m} for c, m in self.flags]}
 
     def print(self):
         print("%s %s" % ("PASS" if not self.errors else "FAIL", self.name))
@@ -114,6 +146,8 @@ class Report:
             print("  ERROR   [%s] %s" % (c, m))
         for c, m in self.warnings:
             print("  WARNING [%s] %s" % (c, m))
+        for c, m in self.flags:
+            print("  REVIEW  [%s] %s" % (c, m))
 
 
 # --- a small JSON-schema checker (the keywords the manifest schema uses) ------------------
@@ -349,6 +383,112 @@ def _docstring_nodes(tree):
     return out
 
 
+def check_review(name, tree, docs, rep):
+    """DEV-403: flag what a person has to look at. Looks at names and texts in the code only, so
+    code that builds a name from pieces can slip through: the reviewer reads everything anyway."""
+    feed_names = {}                      # local name -> provider, for `from noknok_feeds import x`
+    feed_modules = set()                 # local names of the noknok_feeds module
+
+    def online(where):
+        rep.online = rep.online or where
+
+    def feed(provider, where):
+        if provider in FEED_HOSTS:
+            online(where)
+            for h in FEED_HOSTS[provider]:
+                rep.hosts.setdefault(h, where)
+        elif provider == "get_json":
+            online(where)
+            rep.flag("network", "%s uses get_json: the product fetches an address of its own"
+                     % where)
+
+    for node in ast.walk(tree):          # imports first: the uses below need the local names
+        if isinstance(node, ast.Import):
+            feed_modules.update(a.asname or a.name for a in node.names if a.name == "noknok_feeds")
+        elif isinstance(node, ast.ImportFrom) and node.module == "noknok_feeds":
+            feed_names.update((a.asname or a.name, a.name) for a in node.names)
+
+    for node in ast.walk(tree):
+        where = "%s line %s" % (name, getattr(node, "lineno", "?"))
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+            for mod in mods:
+                top = mod.split(".")[0]
+                if (top.startswith("noknok") and top not in PRODUCT_MODULES) \
+                        or top in BRAIN_INTERNAL_FILES:
+                    rep.flag("brain", "%s imports %s, which is inside the brain (setup, updates, "
+                             "pairing, passwords)" % (where, top))
+                elif top == "os":
+                    rep.flag("files", "%s imports os (can look around the drive)" % where)
+                elif top in NETWORK_MODULES:
+                    online(where)
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("noknok"):
+                for a in node.names:
+                    if a.name in ("store", "Store"):
+                        rep.flag("store", "%s imports %s from %s" % (where, a.name, node.module))
+                    elif a.name in ("write_atomic", "*") or a.name.startswith("_"):
+                        rep.flag("brain", "%s imports %s from %s" % (where, a.name, node.module))
+        elif isinstance(node, ast.Attribute):
+            own = isinstance(node.value, ast.Name) and node.value.id == "self"
+            base = node.value.id if isinstance(node.value, ast.Name) else None
+            if node.attr in ("store", "Store"):
+                rep.flag("store", "%s uses .%s: the brain's Store (saved WiFi details, setup code, "
+                         "pairing)" % (where, node.attr))
+            elif node.attr == "nvm":
+                rep.flag("store", "%s uses .nvm: the brain's permanent memory (Store, crash "
+                         "counter)" % where)
+            elif node.attr == "write_atomic":
+                rep.flag("files", "%s uses write_atomic (writes a file)" % where)
+            elif node.attr == "modules" and base == "sys":
+                rep.flag("brain", "%s uses sys.modules (reaches every part of the running brain)"
+                         % where)
+            elif node.attr in ESCAPE_ATTRS:
+                rep.flag("brain", "%s uses .%s (a way around these checks)" % (where, node.attr))
+            elif node.attr.startswith("_") and not node.attr.startswith("__") and not own:
+                rep.flag("brain", "%s uses the private name .%s" % (where, node.attr))
+            if base in feed_modules:
+                feed(node.attr, where)
+        elif isinstance(node, ast.Name):
+            if node.id in feed_names:
+                feed(feed_names[node.id], where)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id == "open":
+                rep.flag("files", "%s opens a file: check which one" % where)
+            elif node.func.id in ("getattr", "setattr") and len(node.args) > 1 \
+                    and not isinstance(node.args[1], ast.Constant):
+                rep.flag("brain", "%s uses %s with a computed name (hides what it reaches)"
+                         % (where, node.func.id))
+            elif node.func.id in ("globals", "vars", "locals"):
+                rep.flag("brain", "%s uses %s() (a way around these checks)" % (where, node.func.id))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)) \
+                and id(node) not in docs:
+            s = node.value if isinstance(node.value, str) else node.value.decode("utf-8", "replace")
+            for word, what in SENSITIVE_TEXT.items():
+                if word in s:
+                    rep.flag("secrets", "%s names %r: %s" % (where, word, what))
+            for host in HOST_RE.findall(s):
+                online(where)
+                host = host.strip(".").lower()
+                if "." in host:
+                    rep.hosts.setdefault(host, where)
+                else:
+                    rep.flag("network", "%s builds an internet address at run time: check where it "
+                             "goes" % where)
+
+
+def check_network(m, rep):
+    """DEV-403: a product lists the hosts it contacts in the manifest (`network`)."""
+    listed = m.get("network")
+    declared = {h.lower() for h in listed if isinstance(h, str)} if isinstance(listed, list) else set()
+    if rep.online and not isinstance(listed, list):
+        rep.flag("network", '%s uses the network but the manifest has no "network" list of the '
+                 "hosts it contacts" % rep.online)
+    for host, where in sorted(rep.hosts.items()):
+        if host not in declared:
+            rep.flag("network", '%s contacts %s, which the manifest\'s "network" list does not '
+                     "name" % (where, host))
+
+
 def check_script(name, text, community, rep):
     size = len(text.encode("utf-8"))
     if size > SCRIPT_MAX_BYTES:
@@ -368,6 +508,7 @@ def check_script(name, text, community, rep):
         rep.error("syntax", "%s line %s: %s" % (name, e.lineno, e.msg))
         return
     docs = _docstring_nodes(tree)
+    check_review(name, tree, docs, rep)
     for node in ast.walk(tree):
         line = getattr(node, "lineno", "?")
         if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -586,6 +727,7 @@ def validate_manifest_and_files(m, schema, rep, script_for, image_for, bytes_for
         if FEEDS_IMPORT_RE.search(text) and "internet" not in (m.get("needs") or []):
             rep.error("needs", "%s imports noknok_feeds: the manifest must say "
                                '"needs": ["internet"]' % name)
+    check_network(m, rep)
     if texts:
         check_script_addresses(m, texts, rep)
     if m.get("image"):
@@ -797,7 +939,9 @@ def main(argv=None):
         for r in reports:
             r.print()
         bad = sum(1 for r in reports if r.errors)
-        print("\n%d product(s) checked, %d with errors." % (len(reports), bad))
+        look = sum(1 for r in reports if r.flags)
+        print("\n%d product(s) checked, %d with errors, %d with REVIEW flags for a person."
+              % (len(reports), bad, look))
     return 1 if any(r.errors for r in reports) else 0
 
 

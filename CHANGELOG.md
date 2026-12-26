@@ -4,6 +4,15 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Product review: REVIEW flags and the `network` list - 2026-12-26
+
+- DEV-403 - `tools/validate_product.py` prints `REVIEW` lines for what a person must look at: the WiFi password file,
+  the data folder, the Store, `microcontroller.nvm`, brain internals, files, and internet hosts the manifest does not
+  list. A flag never fails the check. New checklist `docs/product-review.md`, test fixture
+  `tools/fixtures/review-flags/`. New manifest field `network` (schema in Ecosystem) added to Bus Stop Board, Weather
+  Board, Power Price Board and Smart Alarm Maxi (empty list: it only reads its own WiFi state). No product version
+  change, no script change. Breaking: no.
+
 ## Signature check (CI, no product change) - 2026-12-24
 
 - DEV-401 - new check `signatures` on every pull request and push: does each product match its signature

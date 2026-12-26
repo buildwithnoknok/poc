@@ -16,6 +16,7 @@
 {"type":"display","count":1}
 ],
 "module_firmware":{"usb_leds_16x":{"min":"2.2.0"},"led_button":{"min":"2.1.0"},"knob":{"min":"2.1.0"},"buzzer":{"min":"3.3.1"},"display":{"min":"0.7.0"}},
+"network": [],
 "files":[
   {
     "dest": "product.py",

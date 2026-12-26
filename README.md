@@ -98,7 +98,10 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
 - **Signature:** a second check, `signatures`, compares every product with its signature file. You do not sign:
   noknok signs a product after the review. Today a missing signature is only a warning.
 - **Review and publishing:** automatic checks first, then a person from the noknok team
-  reads the script (it runs on customers' devices). Only the noknok org account merges.
+  reads the script (it runs on customers' devices), following
+  [`docs/product-review.md`](docs/product-review.md). A product has no sandbox, so list the internet
+  hosts it contacts in the manifest (`"network": ["api.open-meteo.com"]`) and explain any `REVIEW`
+  line of the validator. Only the noknok org account merges.
   **Merged to `main` = published**: the app reads `main`, so the product appears in every
   app on its next catalog refresh. Removing the files and the catalog line removes it again.
 

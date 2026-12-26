@@ -13,6 +13,8 @@
 - [ ] one line in `manifests/catalog.json`
 
 - [ ] `python tools/validate_product.py <id>` shows no ERROR
+- [ ] Internet: the manifest's `network` list names every host the product contacts (or it uses no network)
+- [ ] Every `REVIEW` line of the validator is explained below (why the product needs it)
 
 ## Credit
 

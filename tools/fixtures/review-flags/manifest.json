@@ -1,0 +1,22 @@
+{
+  "id": "review-flags-test-v1",
+  "name": "Review flags test",
+  "version": "1.0.0",
+  "author": "noknok",
+  "setup_pattern": "Setup 1 (I2C only)",
+  "description": "Test fixture for the validator. Not a product, not in the catalog.",
+  "source": "community",
+  "needs": ["internet"],
+  "modules_required": [{"type": "led_button", "count": 1}],
+  "module_firmware": {"led_button": {"min": "2.1.0"}},
+  "files": [
+    {
+      "dest": "product.py",
+      "url": "https://raw.githubusercontent.com/buildwithnoknok/poc/main/tools/fixtures/review-flags/product.py",
+      "version": "1.0.0",
+      "required": true,
+      "size": 769,
+      "sha256": "c8d1850b8431fef099f0e26e64f2d83a69752e2a2eff5bb628f6791fa9896a11"
+    }
+  ]
+}

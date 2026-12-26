@@ -26,6 +26,7 @@
       "min": "2.1.0"
     }
   },
+  "network": ["api.open-meteo.com", "geocoding-api.open-meteo.com"],
   "files": [
     {
       "dest": "product.py",
