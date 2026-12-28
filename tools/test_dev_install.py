@@ -43,6 +43,7 @@ def free_port():
 class NotABrain(http.server.BaseHTTPRequestHandler):
     """Answers like a home router: HTML for /rpc, or 404 when the path says so."""
     def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))     # unread: Windows may reset the connection
         code = 404 if self.server.code == 404 else 200
         self.send_response(code)
         self.send_header("Content-Type", "text/html")
