@@ -89,10 +89,10 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
   merging; if you have mpy-cross 11.0.0, run it yourself (see "Precompiled products" above).
 - **Check first:** `python tools/validate_product.py <your-product-id>` (Python 3, nothing to
   install) must show no ERROR. The same check runs on your pull request.
-- **Try it on your own brain before publishing:** set the brain up with the app (any product),
-  push your files to your fork, then `python tools/dev_install.py --manifest <raw URL of your
-  manifest> --brain <brain IP>`. The brain needs `NOKNOK_APP_CONTROLS = 1` in its `settings.toml`
-  (brain software 0.81 and newer). Nothing is published; the app's catalog is not touched.
+- **Try it on your own brain before publishing:** pair your computer with the brain once, then install with
+  `tools/dev_install.py`, step by step in
+  [Build your own product on your brain](https://github.com/buildwithnoknok/Ecosystem/blob/main/software/own-product.md).
+  Nothing is published; the app's catalog is not touched.
 - **How:** fork this repo, add your files, open a pull request. The template asks for what
   we need. Without GitHub, use the upload page (coming, DEV-258).
 - **Signature:** a second check, `signatures`, compares every product with its signature file. You do not sign:

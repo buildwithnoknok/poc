@@ -4,6 +4,13 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## tools (dev_install) - 2026-12-28
+
+- DEV-482 - `tools/dev_install.py --pair` pairs the computer with a brain in setup mode; later installs are signed, so they
+  work on a brain that was set up with the app. Clear messages when the computer is not paired, when the address is not a brain,
+  and when GitHub still serves the old file after a push. Unpaired and older brains work as before. New page:
+  Ecosystem `software/own-product.md`. Breaking: no.
+
 ## Every product is signed by noknok (no product change) - 2026-12-28
 
 - DEV-422 - each of the 24 manifests has its signature file (`manifests/<product>.json.sig`). A changed product needs a new
