@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # DEV-401 (ADR-018): is every catalog product signed by noknok, and does it still match its signature?
 # The check is brain-Pico tools/signing/ci_verify.py: the same code and public keys as on the brain.
-# MODE report:   a missing signature is a warning. Until the real keys exist.
-# MODE required: a missing signature fails. Switch when every product is signed.
+# MODE report:   a missing signature is a warning. Used until 28 Dec 2026.
+# MODE required: a missing signature fails. Every product is signed (DEV-422).
 # A wrong signature fails in both modes. This job holds no key: signing is done by hand, offline.
 # Daily as well, because the public keys can change without a poc commit.
 name: signatures
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  MODE: report
+  MODE: required
 
 jobs:
   verify:

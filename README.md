@@ -96,7 +96,7 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
 - **How:** fork this repo, add your files, open a pull request. The template asks for what
   we need. Without GitHub, use the upload page (coming, DEV-258).
 - **Signature:** a second check, `signatures`, compares every product with its signature file. You do not sign:
-  noknok signs a product after the review. Today a missing signature is only a warning.
+  noknok signs a product after the review. Until then this check is red on your pull request; that is normal.
 - **Review and publishing:** automatic checks first, then a person from the noknok team
   reads the script (it runs on customers' devices), following
   [`docs/product-review.md`](docs/product-review.md). A product has no sandbox, so list the internet

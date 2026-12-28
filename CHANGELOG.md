@@ -4,6 +4,11 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Every product is signed by noknok (no product change) - 2026-12-28
+
+- DEV-422 - each of the 24 manifests has its signature file (`manifests/<product>.json.sig`). A changed product needs a new
+  signature before it reaches main: the check `signatures` now fails without one. No product version change. Breaking: no.
+
 ## Product review: REVIEW flags and the `network` list - 2026-12-26
 
 - DEV-403 - `tools/validate_product.py` prints `REVIEW` lines for what a person must look at: the WiFi password file,

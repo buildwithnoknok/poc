@@ -7,8 +7,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 A noknok product is a CircuitPython program. **CircuitPython has no sandbox**: a product that runs on a
 brain can do what the brain can do. It could read the saved WiFi password and the brain's setup code, and it
-could send them somewhere. Today this review is what protects a customer. Signing the reviewed files, so that
-a brain accepts only those, follows later: nothing is signed yet.
+could send them somewhere. Today this review is what protects a customer. noknok signs every product after
+the review, but brains do not check the signature yet. That follows with a later brain release.
 So every new product **and every new version** is read by a person before it is published.
 
 ## 1. Run the automatic checks
