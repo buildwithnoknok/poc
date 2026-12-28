@@ -1,0 +1,1 @@
+{"v":1,"alg":"ed25519","kid":"c90ad520","kind":"product","sha256":"a4d5c90cb1bdddab4daa0c7a1e92b99473cb74dcb2397a29afa4f2348d519bc0","sig":"a4e445f60c8b29e980a9b00253067aa7664209f5e2d2c723512f50ea62baa2e0d80cacf3edc3f3aa4cc6cebbdf6780df1881103f998c5614da6c952b20d89e00"}
