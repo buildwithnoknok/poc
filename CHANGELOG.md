@@ -4,6 +4,14 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## smart-alarm-maxi 1.1.1 - 2026-12-30
+
+- DEV-485 - Smart Alarm Maxi no longer stops when the menu "Tone" is opened. It used `str.capitalize()`, which Python on a computer
+  has and the brain's CircuitPython does not. Breaking: no.
+- DEV-485 - `tools/validate_product.py` (and so the check on every pull request) refuses string methods the brain does not have:
+  `capitalize`, `title`, `zfill`, `ljust`, `rjust` and 15 more, each with what to write instead. The list was read from a Pico 2 W with
+  CircuitPython 11.0.0. All other catalog products are free of them. Breaking: only for a product that would stop on the brain.
+
 ## tools (dev_install) - 2026-12-28
 
 - DEV-482 - `tools/dev_install.py --pair` pairs the computer with a brain in setup mode; later installs are signed, so they

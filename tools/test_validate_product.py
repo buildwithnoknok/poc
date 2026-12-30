@@ -277,6 +277,17 @@ class ValidatorTest(unittest.TestCase):
         self.assertFails(self.folder(readme="My light.\n"), "licence", "CC BY-SA")
 
     # --- warnings, not errors ---------------------------------------------------------------
+    def test_string_methods_the_brain_lacks(self):
+        """DEV-485: str.capitalize() stopped a product on the brain, the PC tests did not see it."""
+        for line in ("s = 'rise'.capitalize()", "s = '7'.zfill(2)", "s = 'a b'.title()", "s = 'a'.ljust(8)",
+                     "s = b'a'.rjust(8)", "l = list(map(str.capitalize, ['a']))"):
+            errors = [m for c, m in self.folder(script=GOOD_SCRIPT + line + "\n").errors]
+            self.assertTrue(any("no such string method" in e for e in errors), (line, errors))
+        for line in ("s = 'a'.upper() + 'a'.center(9) + '%02d' % 7", "class D:\n    def title(self, t): pass\nD().title('x')",
+                     "class E: pass\ne = E()\ne.title = 'x'\nt = e.title"):
+            errors = [m for c, m in self.folder(script=GOOD_SCRIPT + line + "\n").errors]
+            self.assertFalse(any("no such string method" in e for e in errors), (line, errors))
+
     def test_wifi_import_is_a_warning(self):
         rep = self.folder(script=GOOD_SCRIPT + "import wifi\n")
         self.assertEqual(rep.errors, [])

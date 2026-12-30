@@ -622,7 +622,7 @@ def edit_value_text():
  if it.startswith('Alarm') or it == 'Clock':
   return fmt_hhmm(v)
  if it == 'Tone':
-  return 'Sunrise' if TONE_ORDER[v] == 'rise' else TONE_ORDER[v].capitalize()
+  return 'Sunrise' if TONE_ORDER[v] == 'rise' else TONE_ORDER[v][0].upper() + TONE_ORDER[v][1:]
  if it == 'Sundown':
   return '%d min' % v
  if it == 'Display':

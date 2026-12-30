@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.1.0
+# smart_alarm_maxi.py — noknok Smart Alarm Maxi (Setup 3: USB LEDs + I2C controls + Display)  v1.1.1
 #
 # The alarm-clock sibling of the Smart Lamp Maxi (same modules: LEDs 16x (or
 # 8x), LED Button, Knob, Buzzer, Display). Lamp + clock + kitchen timer + wake-up
@@ -894,7 +894,7 @@ def edit_value_text():
     if it.startswith("Alarm") or it == "Clock":
         return fmt_hhmm(v)
     if it == "Tone":
-        return "Sunrise" if TONE_ORDER[v] == "rise" else TONE_ORDER[v].capitalize()
+        return "Sunrise" if TONE_ORDER[v] == "rise" else TONE_ORDER[v][0].upper() + TONE_ORDER[v][1:]
     if it == "Sundown":
         return "%d min" % v
     if it == "Display":

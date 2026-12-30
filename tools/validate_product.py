@@ -78,6 +78,17 @@ DYNAMIC_CALLS = {"__import__": "imports a module by name", "exec": "runs code fr
                  "eval": "runs code from a string", "compile": "compiles code from a string"}
 REVIEW_MODULES = {"wifi": "WiFi access", "noknok_rpc": "the app channel",
                   "noknok_feeds": "public data from the internet via the brain library (DEV-281)"}
+# DEV-485: string methods of Python on a computer that the brain does not have: they pass every test on a PC and stop
+# the product on the brain. = dir(str) / dir(bytes) of Python 3.12 without dir("") / dir(b"") read on a Pico 2 W with
+# brain 0.131 (CircuitPython 11.0.0, 30 Dec 2026). Read it again when the brain gets another CircuitPython.
+MISSING_STR_METHODS = {
+    "capitalize": "write s[:1].upper() + s[1:]", "casefold": "use s.lower()", "expandtabs": "use s.replace()",
+    "format_map": "use s.format(**values)", "isalnum": "test each character with isalpha() / isdigit()",
+    "isascii": "test each character with ord(c) < 128", "isdecimal": "use s.isdigit()", "isidentifier": "",
+    "isnumeric": "use s.isdigit()", "isprintable": "", "istitle": "", "ljust": 'use "%-8s" % s',
+    "maketrans": "use s.replace()", "removeprefix": "use s.startswith() and s[n:]",
+    "removesuffix": "use s.endswith() and s[:-n]", "rjust": 'use "%8s" % s', "swapcase": "",
+    "title": "write s[:1].upper() + s[1:] for each word", "translate": "use s.replace()", "zfill": 'use "%02d" % number'}
 FORBIDDEN_OS_CALLS = {"remove", "unlink", "rename", "mkdir", "rmdir", "chdir", "getenv", "putenv"}
 SECRET_RE = re.compile(r"(password|passwd|api[_-]?key|secret|token)\s*[=:]\s*['\"][^'\"]{4,}",
                        re.I)
@@ -489,6 +500,20 @@ def check_network(m, rep):
                      "name" % (where, host))
 
 
+def check_str_methods(name, tree, rep):
+    """DEV-485: a call of a string method the brain lacks (s.capitalize(), also map(str.title, ...)).
+    A method of the same name that the script defines itself is fine."""
+    own = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    called = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Attribute) or node.attr not in MISSING_STR_METHODS or node.attr in own:
+            continue
+        if id(node) in called or (isinstance(node.value, ast.Name) and node.value.id in ("str", "bytes")):
+            hint = MISSING_STR_METHODS[node.attr]
+            rep.error("circuitpython", "%s line %s uses .%s(): the brain's CircuitPython has no such string method, the "
+                      "product would stop there%s" % (name, node.lineno, node.attr, "; " + hint if hint else ""))
+
+
 def check_script(name, text, community, rep):
     size = len(text.encode("utf-8"))
     if size > SCRIPT_MAX_BYTES:
@@ -509,6 +534,7 @@ def check_script(name, text, community, rep):
         return
     docs = _docstring_nodes(tree)
     check_review(name, tree, docs, rep)
+    check_str_methods(name, tree, rep)
     for node in ast.walk(tree):
         line = getattr(node, "lineno", "?")
         if isinstance(node, (ast.Import, ast.ImportFrom)):

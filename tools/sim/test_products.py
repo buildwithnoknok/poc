@@ -822,6 +822,16 @@ def test_alarm():
     check(shown(sim, "clock")[-1:] == ["03:42"] and sim.clock.source == "manual", "home shows 03:42, source manual")
     check(sim.display.colors.get("clock") == 0xFFA000, "hand-set time in amber")
     check(seen(sim, "info", "Time set"), "info line confirms 'Time set'")
+    # DEV-485: every tone in the menu shows its name (the brain has no str.capitalize; the validator refuses it)
+    sim = alarm_sim(1796558400)
+    sim.knob_tap(1.0, hold=2.3)
+    sim.turn(4.0, 3)                                      # Timer -> Alarm 1 -> Alarm 2 -> Tone
+    sim.knob_tap(5.0)
+    for i in range(6):
+        sim.turn(6.0 + 2 * i, 1)
+    sim.run(script("smart_alarm_core.py"), seconds=19)
+    check(all(seen(sim, "m_value", n) for n in ("Classic", "Gentle", "Mozart", "Chiptune", "Birds", "Sunrise")),
+          "menu Tone names all six tones: %s" % shown(sim, "m_value"))
     # app path: clock.set equivalent, then the alarm still rings on a manual time
     sim = alarm_sim(100, ntp=False, alarm_armed="1", alarm1_time="07:00", sunrise_minutes=1)
     row = []
