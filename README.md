@@ -97,6 +97,7 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
   we need. Without GitHub, use the upload page (coming, DEV-258).
 - **Signature:** a second check, `signatures`, compares every product with its signature file. You do not sign:
   noknok signs a product after the review. Until then this check is red on your pull request; that is normal.
+  Nothing reaches `main` while it is red: noknok adds the signature to your branch before merging.
 - **Review and publishing:** automatic checks first, then a person from the noknok team
   reads the script (it runs on customers' devices), following
   [`docs/product-review.md`](docs/product-review.md). A product has no sandbox, so list the internet
@@ -106,6 +107,32 @@ the same flat folders (decided in ADR-010, 18 Nov 2026):
   app on its next catalog refresh. Removing the files and the catalog line removes it again.
 
 Authoring guide: [authoring-products.md](https://github.com/buildwithnoknok/Ecosystem/blob/main/software/authoring-products.md).
+
+## How a change reaches `main`
+
+`main` is what the apps and brains of customers read. A GitHub rule (`main-signed-only`) refuses every
+commit for `main` on which the check `signatures` has not passed. It applies to everyone, noknok included,
+with no exception. The check runs on every branch and fails when:
+
+- a product is not signed, or its signature is wrong,
+- a file a manifest lists was changed after the manifest was written (size or sha256),
+- a file in `scripts/` is listed by no manifest (apart from the sources in `scripts/src/` and the readable
+  `.py` next to a listed `.mpy`), or `catalog.json` points anywhere but to a manifest in `manifests/`.
+
+Docs, tools and pictures need no signature, but their commit needs the green check too. With write access
+and without a pull request:
+
+```
+git fetch origin
+git rebase origin/main
+git push origin HEAD:refs/heads/<your-branch>
+gh run list --commit <sha> --workflow signatures      # wait for "success"
+git push origin <sha>:main                            # the same commit, unchanged
+git push origin --delete <your-branch>
+```
+
+A changed product is signed on its branch before it goes to `main`
+([signing README](https://github.com/buildwithnoknok/brain-Pico/blob/main/tools/signing/README.md)).
 
 ## License
 

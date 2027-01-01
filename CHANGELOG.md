@@ -4,6 +4,14 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## main takes signed products only (CI, no product change) - 2027-01-01
+
+- DEV-59 - the check `signatures` now runs on every branch, and a GitHub rule refuses every commit for `main` on which it
+  did not pass, with no exception. It also fails for a file in `scripts/` that no manifest lists and for a catalog
+  entry that does not point to a manifest in `manifests/` (`tools/check_signed_files.py`). To publish: push a branch,
+  wait for green, push the same commit to `main` (README "How a change reaches main"). Breaking: yes, a direct push to
+  `main` of an unchecked commit is refused. No product version change.
+
 ## smart-alarm-maxi 1.1.1 - 2026-12-30
 
 - DEV-485 - Smart Alarm Maxi no longer stops when the menu "Tone" is opened. It used `str.capitalize()`, which Python on a computer

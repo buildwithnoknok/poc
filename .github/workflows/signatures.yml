@@ -5,12 +5,16 @@
 # MODE required: a missing signature fails. Every product is signed (DEV-422).
 # A wrong signature fails in both modes. This job holds no key: signing is done by hand, offline.
 # Daily as well, because the public keys can change without a poc commit.
+# DEV-59 (D-069): runs on EVERY branch, and the GitHub ruleset `main-signed-only` refuses any commit for
+# main on which the job `signatures` did not pass, for everyone, no bypass. So: push the branch, wait for
+# green, push the same commit to main. Renaming the job breaks that rule: change both together.
+# tools/check_signed_files.py adds: no file in scripts/ and no catalog entry outside a signed manifest.
 name: signatures
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ["**"]
   schedule:
     - cron: "31 5 * * *"
   workflow_dispatch:
@@ -22,7 +26,7 @@ env:
   MODE: required
 
 jobs:
-  verify:
+  signatures:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,4 +48,10 @@ jobs:
             software/keys.json
             software/keys.json.sig
           sparse-checkout-cone-mode: false
-      - run: python3 -I _brain/tools/signing/ci_verify.py products . --mode "$MODE" --ecosystem _ecosystem
+      - name: Check of the file check
+        run: python3 -I tools/test_check_signed_files.py
+      - name: Signatures, and every listed file matches its manifest
+        run: python3 -I _brain/tools/signing/ci_verify.py products . --mode "$MODE" --ecosystem _ecosystem
+      - name: No product file outside a signed manifest
+        if: ${{ !cancelled() }}
+        run: python3 -I tools/check_signed_files.py .
