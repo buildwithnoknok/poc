@@ -51,7 +51,12 @@ For every `REVIEW` line, write down why it is there and why it is fine (a pull r
 
 If you are not sure what a piece of code does, **do not publish the product**. Ask the maker.
 
-## 4. After publishing
+## 4. Publish
+
+The reviewed product is signed on its branch. `main` takes it only when the check `signatures` is green for
+that commit: see [How a change reaches `main`](../README.md#how-a-change-reaches-main).
+
+## 5. After publishing
 
 A changed file is a new review. A product that turns out to do harm is removed from
 `manifests/catalog.json` at once. Found one? Write to [help@noknok.app](mailto:help@noknok.app).
